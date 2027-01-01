@@ -366,18 +366,19 @@ function articlePath(value) {
   return path;
 }
 
-async function lookupArticle(path, env) {
+async function lookupArticle(path) {
   // 仅使用本站构建生成的标题和文章地址，忽略提交人传入的标题。
-  let posts;
-  if (env.POST_INDEX) {
-    posts = JSON.parse(env.POST_INDEX);
-  } else {
-    const index = await fetch(ORIGIN + '/search-index.json', {
-      redirect: 'error', cf: { cacheEverything: true, cacheTtl: 60 },
-    });
-    if (!index.ok) throw new Error('文章索引读取失败');
-    posts = await index.json();
+  const index = await fetch(ORIGIN + '/search-index.json', {
+    // Worker 端显式拒绝非成功响应，不跟随上游重定向。
+    redirect: 'manual',
+    headers: { accept: 'application/json', 'user-agent': 'xhxh-blog-comments/1' },
+    cf: { cacheEverything: true, cacheTtl: 60 },
+  });
+  if (!index.ok) {
+    console.error('上游文章索引不可用', index.status);
+    throw new Error('文章索引读取失败');
   }
+  const posts = await index.json();
   return posts.find(post => articlePath(post.url) === path);
 }
 
@@ -413,7 +414,7 @@ async function addComment(request, env, stats, ip) {
       !text || text.length > 1000 || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(text)) {
     return json({ ok: false, error: '请填写 1 至 24 字的昵称和 1 至 1000 字的评论' }, 400);
   }
-  const post = await lookupArticle(path, env);
+  const post = await lookupArticle(path);
   if (!post) return json({ ok: false, error: '找不到这篇文章，请刷新后重试' }, 404);
   if (post.comments === false) return json({ ok: false, error: '这篇文章已关闭评论' }, 403);
   if (!env.JWT_SECRET) return json({ ok: false, error: '评论暂不可用' }, 503);

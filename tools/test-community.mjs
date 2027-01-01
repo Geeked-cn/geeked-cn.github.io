@@ -1,29 +1,38 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestHarness } from 'wrangler';
+import { createTestHarness, experimental_readRawConfig } from 'wrangler';
 
 // 所有请求都由 Wrangler 的本地 Worker 接收，文章索引也完全由测试提供。
 const origin = 'https://blog.test';
 const article = '/202612/03/21/元旦，新的起点/';
 const other = '/2026/11/01/blog/';
 const closed = '/2026/10/30/closed/';
-const secrets = {
-  ADMIN_PASSWORD: crypto.randomUUID(),
-  JWT_SECRET: crypto.randomUUID(),
-  POST_INDEX: JSON.stringify([
+const fixture = {
+  TEST_PASSWORD: crypto.randomUUID(),
+  TEST_SIGNING_KEY: crypto.randomUUID(),
+  POST_INDEX: [
     { url: encodeURI(article), title: '元旦，新的起点', comments: true },
     { url: other, title: '博客', comments: true },
     { url: closed, title: '关闭评论的文章', comments: false },
-  ]),
+  ],
 };
-const server = createTestHarness({ workers: [{ configPath: './wrangler.jsonc', secrets }] });
+const { rawConfig } = experimental_readRawConfig({ config: './wrangler.jsonc' });
+const server = createTestHarness({ workers: [{ config: {
+  name: 'community-test',
+  main: 'tools/fixtures/community-worker.mjs',
+  compatibility_date: rawConfig.compatibility_date,
+  durable_objects: rawConfig.durable_objects,
+  migrations: rawConfig.migrations,
+  ratelimits: rawConfig.ratelimits,
+  vars: fixture,
+} }] });
 let runtime, admin;
 
 before(() => server.listen());
 beforeEach(async () => {
   if (runtime) await server.reset();
   runtime = server.getWorker();
-  const login = await api('login', { password: secrets.ADMIN_PASSWORD });
+  const login = await api('login', { password: fixture.TEST_PASSWORD });
   assert.equal(login.status, 200);
   admin = login.cookie;
 });
