@@ -4,8 +4,8 @@ const picks = blog.latest.slice(0, 5);
 const recent = newest ? blog.meta(newest).date : null;
 %>
 <aside class="side" aria-label="博客侧栏">
-  <div class="switcher" aria-label="文章推荐" role="group">
-    <% [['pick','thumbs-up','推荐文章'],['saved','message-square','我的收藏'],['random','gift','随机文章']].forEach(([tab,svg,name]) => { %>
+  <div class="switcher" aria-label="文章与评论" role="group">
+    <% [['pick','thumbs-up','推荐文章'],['recent','message-square','最新评论'],['random','gift','随机文章']].forEach(([tab,svg,name]) => { %>
       <button data-list="<%= tab %>" title="<%= name %>" aria-label="<%= name %>" aria-pressed="<%= tab==='pick' %>"><%- icon(svg) %></button>
     <% }) %>
   </div>
@@ -17,15 +17,16 @@ const recent = newest ? blog.meta(newest).date : null;
       </a>
     <% }) %>
   </div>
+  <div id="recent-comments" aria-live="polite" hidden>正在加载评论…</div>
   <section id="statistics">
     <h2>博客信息</h2>
     <dl>
       <% const rows = [
         ['edit-2','全站字数',blog.words >= 10000 ? (blog.words/10000).toFixed(2) + ' 万' : blog.words],
         ['award','文章数目',blog.all.length],
-        ['folder','分类数目',site.categories.length],
+        ['message-circle','评论数目','—','comments'],
         ['calendar','运行天数',Math.max(0, Math.floor((Date.now() - Date.parse(theme.since + 'T00:00:00+08:00')) / 86400000)) + ' 天','since',theme.since],
-        ['hash','标签数目',site.tags.length],
+        ['user','在线人数','—','online'],
         ['activity','最后更新',recent ? date(recent,'YYYY-MM-DD') : '—','updated',recent && date_xml(recent)],
         ['refresh-ccw','响应耗时','—','speed']
       ]; rows.forEach(([svg,name,value,key,info]) => { %>

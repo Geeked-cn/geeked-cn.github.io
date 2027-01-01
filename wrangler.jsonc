@@ -2,8 +2,29 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "xhxh-blog",
   "compatibility_date": "2026-10-23",
-  "main": "worker.js",
+  "main": "worker-entry.js",
   "workers_dev": true,
+  "ratelimits": [
+    {
+      "name": "QR_LIMITER",
+      "namespace_id": "8031",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      "name": "COMMUNITY_LIMITER",
+      "namespace_id": "8032",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "AUTH_STATE", "class_name": "AdminAuth" },
+      { "name": "SITE_STATS", "class_name": "PageStats" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["AdminAuth", "PageStats"] }
+  ],
   "routes": [
     {
       "pattern": "www.xhxh.eu.cc",

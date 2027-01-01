@@ -13,10 +13,13 @@
     "draft": "hexo new draft",
     "check": "node tools/check-links.mjs",
     "portrait": "node tools/make-placeholder-portrait.mjs",
-    "preview": "npm run build && wrangler dev",
+    "preview": "npm run build && npm run dev:admin --",
+    "dev:admin": "wrangler dev --local --infer-origin-from-routes=false",
     "images": "node tools/optimize-images.mjs",
     "write": "node tools/writer/server.mjs",
     "test:writer": "node tools/writer/test-converter.mjs && node tools/writer/test-publish.mjs",
+    "test:qr": "node --test tools/test-qr.mjs",
+    "test:community": "node --test tools/test-community.mjs",
     "deploy:cf": "wrangler pages deploy public --project-name=xhxh-blog --branch=main"
   },
   "hexo": {
@@ -33,9 +36,11 @@
     "hexo-generator-tag": "^2.0.0",
     "hexo-renderer-ejs": "^2.0.0",
     "hexo-renderer-marked": "^7.0.1",
-    "hexo-server": "^3.0.0"
+    "hexo-server": "^3.0.0",
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
+    "jsqr": "^1.4.0",
     "sharp": "^0.35.5",
     "wrangler": "^4.156.0"
   }

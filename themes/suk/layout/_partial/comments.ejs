@@ -1,0 +1,25 @@
+<section class="card comments" id="comments" data-title="<%= page.title %>" aria-labelledby="comments-heading">
+  <h2 id="comments-heading"><%- icon('message-square') %>评论<span id="comment-count" hidden></span></h2>
+  <noscript>请启用 JavaScript 查看和发表评论。</noscript>
+  <form id="comment-form" method="post" action="/api/comments" hidden>
+    <div class="reply-to" hidden>
+      <span>回复 <bdi id="reply-name"></bdi></span>
+      <button type="button" id="cancel-reply">取消回复</button>
+    </div>
+    <label for="comment-name">昵称</label>
+    <input id="comment-name" name="name" autocomplete="nickname" maxlength="24" required placeholder="你的昵称">
+    <div class="comment-label">
+      <label for="comment-text">评论内容</label>
+      <span id="comment-length">0 / 1000</span>
+    </div>
+    <textarea id="comment-text" name="text" rows="4" maxlength="1000" required placeholder="写下你的想法…" aria-describedby="comment-notice"></textarea>
+    <div class="comment-actions">
+      <span id="comment-notice">昵称和评论审核通过后公开。</span>
+      <button type="submit"><%- icon('edit-3') %><span>发表评论</span></button>
+    </div>
+    <p id="comment-feedback" role="status"></p>
+  </form>
+  <ol id="comment-list" aria-label="已公开的评论，最新在前"></ol>
+  <p id="comment-status" role="status"></p>
+  <button type="button" id="comment-more" hidden>加载更多评论</button>
+</section>

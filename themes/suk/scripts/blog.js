@@ -17,6 +17,7 @@ hexo.extend.generator.register('suk-search', function (locals) {
   const index = locals.posts.sort('-date').toArray().map(post => ({
     title: post.title,
     url: urlFor.call(this, post.path),
+    comments: post.comments !== false,
     text: textOf(post),
     labels: [...post.tags.toArray(), ...post.categories.toArray()].map(t => t.name)
   }));

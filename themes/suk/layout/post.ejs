@@ -8,6 +8,9 @@
     <a href="<%= url_for('about/') %>"><%- icon('user') %><%= config.author %></a>
     <time datetime="<%= date_xml(data.date) %>"><%- icon('clock') %><%= date(data.date, 'YYYY 年 MM 月 DD 日') %></time>
     <span><%- icon('eye') %>约 <%= data.minutes %> 分钟</span>
+    <% if (page.comments !== false) { %>
+      <a href="#comments"><%- icon('message-square') %><span data-comments>评论</span></a>
+    <% } %>
     <span><%- icon('tag') %><%= data.count %> 字</span>
     <% page.categories.forEach(cat => { %><a href="<%= url_for(cat.path) %>"><%- icon('hash') %><%= cat.name %></a><% }) %>
   </div>
@@ -40,4 +43,5 @@
     <% if(page.prev) { %><a href="<%= url_for(page.prev.path) %>"><small>上一篇</small><%= page.prev.title %></a><% } %>
     <% if(page.next) { %><a rel="next" href="<%= url_for(page.next.path) %>"><small>下一篇</small><%= page.next.title %></a><% } %>
   </nav>
+  <% if (page.comments !== false) { %><%- partial('_partial/comments') %><% } %>
 </div>

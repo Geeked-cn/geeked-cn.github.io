@@ -14,8 +14,12 @@
       <p class="summary"><%= data.excerpt %></p>
       <div class="meta">
         <a href="<%= url_for('about/') %>"><%- icon('user') %><%= config.author %></a>
-        <time datetime="<%= date_xml(data.date) %>"><%- icon('clock') %><%= date(data.date, 'YYYY 年 MM 月 DD 日') %></time>
-        <a href="<%= href %>" aria-label="阅读 <%= post.title %>"><%- icon('book-open') %>约 <%= data.minutes %> 分钟</a>
+        <time datetime="<%= date_xml(data.date) %>"><%- icon('clock') %><span><%= date(data.date, 'YYYY 年 MM 月 DD 日') %></span><span class="short-date"><%= date(data.date, 'MM-DD') %></span></time>
+        <% if (post.comments !== false) { %>
+          <a href="<%= href %>#comments" title="<%= post.title %> 的评论"><%- icon('message-square') %><span data-comments>评论</span></a>
+        <% } else { %>
+          <a href="<%= href %>" aria-label="阅读 <%= post.title %>"><%- icon('book-open') %>约 <%= data.minutes %> 分钟</a>
+        <% } %>
       </div>
     </div>
   </article>

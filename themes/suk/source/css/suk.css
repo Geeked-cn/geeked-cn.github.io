@@ -174,6 +174,7 @@ main {flex:auto}
 .meta .icon,.crumbs .icon {width:14px;height:14px}
 .entry .meta {background:var(--subtle);border-radius:5px;margin:auto 0 0 -5px;justify-content:center;flex-wrap:nowrap;padding:6px;overflow:hidden}
 .entry .meta>* {gap:10px}
+.entry .short-date {display:none}
 .compact {display:grid;grid-template-columns:26% minmax(0,1fr);min-height:167px}
 .compact .cover {height:auto}
 .compact .summary {margin-bottom:13px}
@@ -198,6 +199,14 @@ main {flex:auto}
 #recommend strong {display:block;font-weight:400;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #recommend small {display:flex;gap:4px;align-items:center;line-height:19px}
 #recommend .icon,.side dt .icon {width:12px;height:12px}
+#recent-comments a {display:flex;gap:12px;align-items:center;margin-bottom:19px}
+#recent-comments a span:last-child {min-width:0}
+#recent-comments strong,#recent-comments small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recent-comments strong {font-weight:400}
+#recent-comments small {line-height:19px;color:var(--muted)}
+#recent-comments button {color:var(--accent);text-decoration:underline}
+#stat-online {display:flex;align-items:center;gap:5px}
+#stat-online[data-active]::before {content:"";width:6px;height:6px;background:#34b77f;border-radius:50%}
 .side section {margin-top:52px}
 .side h2,.tools h2 {color:var(--ink);font-size:16px;line-height:18px;margin:0 0 10px}
 .side dl {background:var(--inset);box-shadow:var(--shade);border-radius:3px}
@@ -277,6 +286,52 @@ main {flex:auto}
 .neighbors a {flex:1;min-width:0;padding:14px;background:var(--surface);border-radius:6px;box-shadow:var(--shade)}
 .neighbors a[rel=next] {text-align:right}
 .neighbors small {display:block;opacity:.8;margin-bottom:4px}
+
+/* 文章评论 */
+.comments {padding:var(--inner)}
+.comments h2 {display:flex;align-items:center;gap:9px;color:var(--ink);font-size:18px}
+.comments h2 .icon {width:18px;height:18px}
+#comment-count {border-radius:1em;background:var(--paper);color:var(--muted);font-size:13px;padding:1px 9px}
+#comment-form {margin-top:20px}
+#comment-form label {color:var(--ink)}
+#comment-form :is(input,textarea) {
+  display:block;width:100%;font:inherit;line-height:1.7;color:var(--ink);background:var(--subtle);
+  border:1px solid var(--line);border-radius:5px;padding:8px 12px;margin:6px 0 14px;
+}
+#comment-form :is(input,textarea):focus {outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+#comment-form input {max-width:270px}
+#comment-form textarea {resize:vertical;min-height:105px}
+.comment-label,.comment-actions,.reply-to {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.comment-label span,#comment-notice {color:var(--muted);font-size:13px}
+.comment-actions button {
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:5px;
+  padding:9px 15px;color:white;background:#2875b9;
+}
+.comment-actions button:hover {background:#2168a7}
+#comment-form button:disabled {opacity:.6;cursor:wait}
+.reply-to {border-radius:5px;background:var(--paper);margin-bottom:14px;padding:9px 12px}
+.reply-to button,.comment-author button {color:light-dark(#246ba8,#8ec4f9);white-space:nowrap}
+.reply-to button:hover,.comment-author button:hover {text-decoration:underline}
+#comment-feedback:not(:empty) {margin-top:12px;font-size:13px}
+#comment-feedback.error {color:light-dark(#b5333c,#ff9595)}
+#comment-feedback.success {color:light-dark(#17744a,#8bdab6)}
+#comment-status:not(:empty) {text-align:center;margin:26px 0 6px;color:var(--muted)}
+#comment-list {list-style:none;margin:0;padding:0}
+#comment-list:not(:empty) {margin-top:24px}
+#comment-list li {display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:20px 0;border-top:1px solid var(--line)}
+#comment-list li:last-child {padding-bottom:0}
+#comment-list li:is(:target,.linked-comment) {border-color:var(--accent)}
+.comment-avatar {
+  display:grid;place-items:center;flex:none;width:40px;height:40px;font-size:17px;line-height:1;
+  border-radius:10px;background:light-dark(#e7eff7,#303e4c);color:light-dark(#416484,#add0ed);
+}
+.comment-author {display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.comment-author bdi {font-weight:700;color:var(--ink)}
+.comment-author time,.comment-parent {color:var(--muted);font-size:13px}
+.comment-author button {margin-left:auto;font-size:13px;padding:3px 0}
+.comment-parent {padding-left:8px;border-left:2px solid var(--line);margin-top:5px}
+#comment-list p {margin-top:5px;line-height:1.8;white-space:pre-wrap;color:var(--ink)}
+#comment-more {display:block;margin:20px auto 0;border:1px solid var(--line);border-radius:20px;padding:7px 18px}
 .reading .columns {grid-template-columns:minmax(0,1fr);margin:0}
 .reading #navigation,.reading .side {display:none}
 .reading .shell,.reading .topbar {width:min(900px,100%)}
@@ -370,7 +425,15 @@ body:has(dialog[open]) {overflow:hidden}
   .compact .entry-body {padding-block:5px}
   .compact .summary {margin-bottom:10px;max-height:30px;-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}
   .compact h2 {line-height:19.7px}
-  .compact .meta>*:last-child {display:none}
+  .compact .meta>*:first-child {display:none}
+  .compact time span:not(.short-date) {display:none}
+  .compact .short-date {display:inline}
+  #comment-form :is(input,textarea) {font-size:16px}
+  #comment-form input {max-width:none}
+  #comment-list li {grid-template-columns:32px minmax(0,1fr);gap:10px;padding:15px 0}
+  #comment-list .comment-avatar {width:32px;height:32px;font-size:15px}
+  .comment-author time {order:1;flex-basis:100%;font-size:12px}
+  .comment-actions button {padding:9px 12px}
   .heading h1 {font-size:28px}
   .heading .meta {row-gap:3px}
   .actions {flex-wrap:wrap}
@@ -385,7 +448,9 @@ body:has(dialog[open]) {overflow:hidden}
 @media (max-width:380px) {
   .entry .meta {gap:7px}
   .entry .meta>* {gap:4px}
-  .entry .meta>*:last-child,.compact .meta>*:first-child {display:none}
+  .entry .meta>*:first-child {display:none}
+  .comment-actions {flex-direction:column;align-items:flex-start}
+  .comment-actions button {align-self:flex-end}
   .timeline a {padding-inline:10px}
   .crumbs>div {gap:7px}
   .brand {font-size:17px;gap:7px}

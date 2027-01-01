@@ -30,7 +30,7 @@
     if (image.complete && !image.naturalWidth) recover();
   }
 
-  // 取设备日期和本次导航计时，不调用定位或统计后台。
+  // 取设备日期和本次导航计时。
   const now = new Date();
   $('#weekday').textContent = '周' + '日一二三四五六'[now.getDay()];
   $('#today').textContent = (now.getMonth() + 1) + '/' + now.getDate();
@@ -246,15 +246,18 @@
   async function recommendations(tab) {
     selected = tab;
     for (const button of $$('[data-list]')) button.setAttribute('aria-pressed', tab === button.dataset.list);
+    list.hidden = tab === 'recent';
+    $('#recent-comments').hidden = tab !== 'recent';
+    if (tab === 'recent') return;
     if (tab === 'pick') return list.replaceChildren(...picks);
     try {
       const items = await articles();
       if (selected !== tab) return;
-      const pool = tab === 'saved' ? items.filter(post => saved.has(post.url)) : items.slice();
+      const pool = items.slice();
       const links = [];
       for (const row of picks) {
         if (!pool.length) break;
-        const index = tab === 'random' ? Math.floor(Math.random() * pool.length) : 0;
+        const index = Math.floor(Math.random() * pool.length);
         const post = pool.splice(index, 1)[0];
         const a = row.cloneNode(true);
         a.href = post.url;
@@ -263,7 +266,7 @@
         links.push(a);
       }
       list.replaceChildren(...links);
-      if (!links.length) list.textContent = tab === 'saved' ? '还没有收藏文章' : '暂时没有文章';
+      if (!links.length) list.textContent = '暂时没有文章';
     } catch {
       if (selected === tab) list.textContent = '文章加载失败，请点击重试。';
     }
@@ -312,7 +315,6 @@
         else saved.add(here);
         const success = store.put('saved', JSON.stringify([...saved]));
         savedStatus();
-        if (selected === 'saved') recommendations(selected);
         flash(success ? (saved.has(here) ? '已收藏到本设备' : '已取消收藏') : '浏览器已禁用存储，仅本页有效');
         break;
       }
