@@ -1,0 +1,57 @@
+<%
+const blog = blog_data();
+const isHome = is_home();
+const heading = page.title || page.category || (page.tag ? '#' + page.tag : '') ||
+  (is_archive() ? '文章归档' : config.title);
+const title = isHome ? config.title : heading + ' - ' + config.title;
+const description = is_post() ? blog.meta(page).excerpt : (page.description || config.description);
+const canonical = config.url.replace(/\/$/, '') + url_for((page.path || '').replace(/index\.html$/, ''));
+%>
+<!doctype html>
+<html lang="<%= config.language %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title><%= title %></title>
+  <meta name="description" content="<%= description %>">
+  <link rel="canonical" href="<%= canonical %>">
+  <meta property="og:type" content="<%= is_post() ? 'article' : 'website' %>">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:url" content="<%= canonical %>">
+  <meta property="og:description" content="<%= description %>">
+  <link rel="alternate" type="application/atom+xml" title="<%= config.title %>" href="<%= url_for('atom.xml') %>">
+  <link rel="icon" href="<%= url_for(theme.avatar) %>" type="image/webp">
+  <script>
+    try {
+      const mode = localStorage.getItem('suk:mode');
+      if (mode === 'dark' || mode === 'light') document.documentElement.dataset.mode = mode;
+    } catch {}
+  </script>
+  <link rel="preload" href="<%= url_for('/suk/sans-400.woff2') %>" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="<%= url_for('/css/suk.css') %>">
+  <script defer src="<%= url_for('/js/suk.js') %>"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="progress" aria-hidden="true"></div>
+  <span id="fps" aria-hidden="true"></span>
+  <div class="shell">
+    <%- partial('_partial/topbar', { blog }) %>
+    <%- partial('_partial/nav') %>
+    <div class="columns">
+      <div class="center">
+        <main id="main"><%- body %></main>
+        <footer class="foot">
+          <a href="https://hexo.io/zh-cn/" rel="noopener"><span>Powered by</span><b>Hexo</b></a>
+          <a href="<%= url_for('atom.xml') %>"><%- icon('rss') %> RSS</a>
+          <a href="<%= url_for('about/') %>"><span>Copyright</span><b>©<%= date(new Date(), 'YYYY') %> <%= config.author %></b></a>
+        </footer>
+      </div>
+      <%- partial('_partial/sidebar', { blog }) %>
+    </div>
+  </div>
+  <%- partial('_partial/tools') %>
+</body>
+</html>

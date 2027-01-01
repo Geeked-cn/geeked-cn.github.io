@@ -1,0 +1,44 @@
+<%
+const newest = blog.latest[0];
+const picks = blog.latest.slice(0, 5);
+const recent = newest ? blog.meta(newest).date : null;
+%>
+<aside class="side" aria-label="博客侧栏">
+  <div class="switcher" aria-label="文章推荐" role="group">
+    <% [['pick','thumbs-up','推荐文章'],['saved','message-square','我的收藏'],['random','gift','随机文章']].forEach(([tab,svg,name]) => { %>
+      <button data-list="<%= tab %>" title="<%= name %>" aria-label="<%= name %>" aria-pressed="<%= tab==='pick' %>"><%- icon(svg) %></button>
+    <% }) %>
+  </div>
+  <div id="recommend" aria-live="polite">
+    <% picks.forEach((post, i) => { %>
+      <a href="<%= url_for(post.path) %>" title="<%= post.title %>">
+        <img src="<%= url_for('/suk/face' + theme.thumbnails[i] + '.gif') %>" alt="" width="40" height="40">
+        <span><strong><%= post.title %></strong><small><%- icon('book-open') %><%= blog.meta(post).count %> 字</small></span>
+      </a>
+    <% }) %>
+  </div>
+  <section id="statistics">
+    <h2>博客信息</h2>
+    <dl>
+      <% const rows = [
+        ['edit-2','全站字数',blog.words >= 10000 ? (blog.words/10000).toFixed(2) + ' 万' : blog.words],
+        ['award','文章数目',blog.all.length],
+        ['folder','分类数目',site.categories.length],
+        ['calendar','运行天数',Math.max(0, Math.floor((Date.now() - Date.parse(theme.since + 'T00:00:00+08:00')) / 86400000)) + ' 天','since',theme.since],
+        ['hash','标签数目',site.tags.length],
+        ['activity','最后更新',recent ? date(recent,'YYYY-MM-DD') : '—','updated',recent && date_xml(recent)],
+        ['refresh-ccw','响应耗时','—','speed']
+      ]; rows.forEach(([svg,name,value,key,info]) => { %>
+        <div><dt><%- icon(svg) %><%= name %></dt><dd <% if(key) { %>id="stat-<%= key %>" data-value="<%= info %>"<% } %>><%= value %></dd></div>
+      <% }) %>
+    </dl>
+  </section>
+  <section id="tags">
+    <h2>标签云</h2>
+    <div class="cloud">
+      <% site.tags.sort('-length').forEach(tag => { %>
+        <a href="<%= url_for(tag.path) %>" title="<%= tag.length %> 篇文章"><%= tag.name %></a>
+      <% }) %>
+    </div>
+  </section>
+</aside>

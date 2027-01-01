@@ -8,10 +8,10 @@ type: page
 
 这里记录我在写代码和生活中的一些想法。内容大致分两类：技术折腾的笔记，以及不那么技术的随笔。
 
-如果你想联系我，把这段话换成你的邮箱或社交账号即可。
+也可以在 [GitHub](https://github.com/Geeked-cn) 找到我，或通过 [RSS](/atom.xml) 订阅更新。
 
 ## 关于本站
 
 - 生成器：[Hexo](https://hexo.io/)
-- 主题：`paper`，本站自带的手写主题（在 `themes/paper/`）
-- 托管：待定
+- 主题：`suk`，界面参考 [Suk の Blog](https://imsuk.cn/)
+- 托管：GitHub Pages 和 Cloudflare Workers

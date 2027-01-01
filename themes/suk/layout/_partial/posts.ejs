@@ -1,0 +1,25 @@
+<% const blog = blog_data(); %>
+<div class="wrapper">
+  <% page.posts.forEach((post, i) => {
+    const data = blog.meta(post);
+    const pinned = is_home() && post.sticky > 0;
+    const href = url_for(post.path);
+  %>
+  <article class="card entry <%= i % 2 ? 'compact' : '' %>">
+    <a href="<%= href %>" class="cover" tabindex="-1" aria-hidden="true">
+      <img src="<%= url_for(data.cover) %>" data-fallback="<%= url_for(data.fallback) %>" alt="" <% if (!i) { %>fetchpriority="high"<% } else { %>loading="lazy"<% } %>>
+    </a>
+    <div class="entry-body">
+      <h2><a href="<%= href %>" title="<%= post.title %>"><% if(pinned) { %><span class="pin">置顶</span><% } %><%= post.title %></a></h2>
+      <p class="summary"><%= data.excerpt %></p>
+      <div class="meta">
+        <a href="<%= url_for('about/') %>"><%- icon('user') %><%= config.author %></a>
+        <time datetime="<%= date_xml(data.date) %>"><%- icon('clock') %><%= date(data.date, 'YYYY 年 MM 月 DD 日') %></time>
+        <a href="<%= href %>" aria-label="阅读 <%= post.title %>"><%- icon('book-open') %>约 <%= data.minutes %> 分钟</a>
+      </div>
+    </div>
+  </article>
+  <% }) %>
+  <% if(!page.posts.length) { %><p>暂时没有文章。</p><% } %>
+  <%- partial('_partial/pages') %>
+</div>

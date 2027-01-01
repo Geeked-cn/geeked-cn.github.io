@@ -1,0 +1,49 @@
+<div id="nav-shade" hidden></div>
+<aside id="navigation" aria-label="主导航">
+  <div class="nav-scroll">
+    <div class="profile">
+      <a href="<%= url_for('about/') %>" title="关于 <%= config.author %>">
+        <img width="34" height="34" src="<%= url_for(theme.avatar) %>" alt="<%= config.author %>">
+        <span aria-hidden="true">🏃</span>
+      </a>
+      <span class="today" title="今天"><span id="weekday"></span><span id="day-icon"><%- icon('sun') %></span><time id="today"></time></span>
+    </div>
+    <nav class="nav-list" aria-label="站点">
+      <a href="<%= url_for('/') %>" <%- is_home() ? 'aria-current="page"' : '' %>><%- icon('home') %>首页</a>
+      <a href="<%= url_for('about/') %>" <%- page.path==='about/index.html' ? 'aria-current="page"' : '' %>><%- icon('info') %>关于我</a>
+      <a href="<%= url_for('archives/') %>" <%- is_archive() ? 'aria-current="page"' : '' %>><%- icon('archive') %>文章归档</a>
+      <a href="#statistics"><%- icon('pie-chart') %>数据统计</a>
+      <button data-action="saved"><%- icon('cloud') %>我的收藏</button>
+      <hr>
+      <details <%= is_category() || is_post() && page.categories.length ? 'open' : '' %>>
+        <summary><%- icon('grid') %>分类<%- icon('chevron-right') %></summary>
+        <div>
+          <% site.categories.sort('name').forEach(cat => { %>
+          <a href="<%= url_for(cat.path) %>" <%- page.category===cat.name || (is_post() && page.categories.toArray().some(c=>c.name===cat.name)) ? 'aria-current="true"' : '' %>><%= cat.name %><small><%= cat.length %></small></a>
+          <% }) %>
+        </div>
+      </details>
+      <details <%= is_archive() || is_tag() ? 'open' : '' %>>
+        <summary><%- icon('list') %>页面<%- icon('chevron-right') %></summary>
+        <div>
+          <a href="<%= url_for('about/') %>">关于本站</a>
+          <a href="<%= url_for('archives/') %>">文章归档</a>
+          <a href="#tags">标签云</a>
+          <a href="<%= full_url_for(theme.admin_path) %>">管理后台</a>
+        </div>
+      </details>
+      <details>
+        <summary><%- icon('link') %>友链<%- icon('chevron-right') %></summary>
+        <div>
+          <% Object.entries(theme.links).forEach(([name,url]) => { %>
+            <a href="<%= url %>" target="_blank" rel="noopener"><%= name %></a>
+          <% }) %>
+        </div>
+      </details>
+    </nav>
+  </div>
+  <div class="nav-bottom">
+    <a href="<%= url_for('about/') %>" title="关于我" aria-label="关于我"><%- icon('message-square') %></a>
+    <a href="<%= url_for('atom.xml') %>" title="文章 RSS 订阅" aria-label="文章 RSS 订阅"><%- icon('rss') %></a>
+  </div>
+</aside>

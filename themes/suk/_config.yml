@@ -1,0 +1,41 @@
+# 页面文案和装饰
+avatar: /suk/avatar.webp
+since: '2026-10-26'
+motto: 'All for one, one for all.'
+quotes:
+  - '把想清楚的事写下来，把写下来的事做出来。'
+  - '晚风踩着云朵，月亮贩售快乐。'
+  - '写代码，也写生活。'
+  - '新的一年，我来了。'
+
+# 文章的 cover / thumbnail 和正文首图优先于这些默认封面
+covers:
+  - /suk/cover.webp
+  - /suk/sky.webp
+  - /suk/page.webp
+thumbnails: [10, 9, 5, 13, 8]
+
+# 按文件名（不含 .md）指定旧文章的封面、置顶和摘要。
+posts:
+  '元旦，新的起点':
+    pinned: true
+    cover: /suk/cover.webp
+    # 年份误填为六位数。沿用原永久链接，使用 Git 首次发布时间。
+    published: '2026-12-31T20:59:47+08:00'
+    description: '教室里的彩带、讲台上的魔术、倒计时响起时窗外的烟花。和同学们热热闹闹地送走了这一年，我也给新的一年许下几个小小的愿望。'
+  blog:
+    cover: /suk/brand.webp
+  hello-world:
+    cover: /suk/sky.webp
+  markdown-cheatsheet:
+    cover: /suk/markdown.svg
+  deploy-to-pages:
+    cover: /suk/page.webp
+
+links:
+  GitHub: https://github.com/Geeked-cn
+  Suk の Blog: https://imsuk.cn/
+  Hexo: https://hexo.io/zh-cn/
+  Cloudflare: https://www.cloudflare.com/zh-cn/
+
+admin_path: /admin

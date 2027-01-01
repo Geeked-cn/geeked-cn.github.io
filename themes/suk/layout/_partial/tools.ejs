@@ -1,0 +1,26 @@
+<div class="tools">
+  <button id="settings-toggle" title="小工具" aria-label="外观设置" aria-controls="settings" aria-expanded="false"><%- icon('settings') %></button>
+  <button id="up" title="回到顶部" aria-label="回到顶部" hidden><%- icon('arrow-up') %></button>
+  <section id="settings" hidden>
+    <h2>外观设置</h2>
+    <div class="modes">
+      <% [['light','sun','浅色'],['dark','moon','深色'],['auto','monitor','跟随系统']].forEach(([mode,svg,label]) => { %>
+        <button data-mode-choice="<%= mode %>"><%- icon(svg) %><%= label %></button>
+      <% }) %>
+    </div>
+    <div class="font-controls">
+      <span>正文字号</span>
+      <button data-font="-1" aria-label="缩小字号"><%- icon('minus') %></button>
+      <output id="font-value">14</output>
+      <button data-font="1" aria-label="放大字号"><%- icon('plus') %></button>
+    </div>
+    <button id="reset">恢复默认</button>
+  </section>
+</div>
+<button id="mascot" title="回到顶部" aria-label="回到顶部" tabindex="-1" hidden></button>
+<dialog id="lookup" data-index="<%= url_for('/search-index.json') %>">
+  <form method="dialog"><h2 id="lookup-title">搜索文章</h2><button aria-label="关闭"><%- icon('x') %></button></form>
+  <input id="keyword" type="search" aria-label="搜索文章" placeholder="搜索标题、正文或标签" autocomplete="off">
+  <div id="hits" aria-live="polite"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>

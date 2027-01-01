@@ -1,0 +1,7 @@
+<header class="intro">
+  <h1 aria-label="<%= config.title %>">
+    <span class="logo" title="<%= theme.motto %>"><span><%= config.author %></span> の B l o g<small><%= theme.motto %></small></span>
+  </h1>
+  <div class="motto"><span aria-hidden="true">❤</span><span id="typing" data-lines="<%= JSON.stringify(theme.quotes) %>"><%= theme.quotes[0] %></span><span aria-hidden="true">❤</span></div>
+</header>
+<%- partial('_partial/posts') %>

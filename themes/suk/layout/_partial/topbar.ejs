@@ -1,0 +1,52 @@
+<header class="topbar">
+  <div class="brand-area">
+    <button type="button" class="mobile-only" id="nav-toggle" aria-label="打开导航" aria-controls="navigation" aria-expanded="false"><%- icon('menu') %></button>
+    <a class="brand" href="<%= url_for('/') %>"><%- icon('home') %><%= config.author %>'s Blog</a>
+    <div class="mobile-only mobile-actions">
+      <a href="<%= full_url_for(theme.admin_path) %>" aria-label="登录"><%- icon('user') %></a>
+      <button class="open-search" aria-label="搜索"><%- icon('search') %></button>
+    </div>
+  </div>
+  <div class="bar-main">
+    <nav class="quick" aria-label="快捷操作">
+      <details>
+        <summary title="文章归档" aria-label="文章归档"><%- icon('pie-chart') %></summary>
+        <div class="popup">
+          <strong>文章归档</strong>
+          <a href="<%= url_for('archives/') %>"><%- icon('calendar') %>全部文章 <small><%= blog.all.length %></small></a>
+          <% site.categories.sort('name').forEach(cat => { %>
+            <a href="<%= url_for(cat.path) %>"><%= cat.name %><small><%= cat.length %></small></a>
+          <% }) %>
+        </div>
+      </details>
+      <details>
+        <summary title="标签云" aria-label="标签云"><%- icon('trending-up') %></summary>
+        <div class="popup">
+          <strong>标签云</strong>
+          <% site.tags.sort('-length').forEach(tag => { %>
+            <a href="<%= url_for(tag.path) %>"># <%= tag.name %><small><%= tag.length %></small></a>
+          <% }) %>
+        </div>
+      </details>
+      <details>
+        <summary title="友链" aria-label="友链"><%- icon('link') %></summary>
+        <div class="popup">
+          <% Object.entries(theme.links).forEach(([name,url]) => { %>
+            <a href="<%= url %>" target="_blank" rel="noopener"><%- icon('external-link') %><%= name %></a>
+          <% }) %>
+        </div>
+      </details>
+    </nav>
+    <button class="search-pill open-search" aria-label="搜索文章（Ctrl + K）"><span>搜索（Ctrl + K）</span><%- icon('search') %></button>
+    <details class="notice">
+      <summary title="最新文章" aria-label="最新文章"><%- icon('message-square') %><b>新</b></summary>
+      <div class="popup">
+        <strong>最新文章</strong>
+        <% blog.latest.slice(0,5).forEach(post => { %>
+          <a href="<%= url_for(post.path) %>"><%= post.title %></a>
+        <% }) %>
+      </div>
+    </details>
+    <a class="login" href="<%= full_url_for(theme.admin_path) %>" title="登录 / 扫码登录" aria-label="登录"><%- icon('key') %></a>
+  </div>
+</header>

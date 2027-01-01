@@ -1,0 +1,2 @@
+<header class="heading"><h1>分类 <%= page.category %></h1><span>共 <%= site.categories.findOne({ name:page.category }).length %> 篇文章</span></header>
+<%- partial('_partial/posts') %>

@@ -1,0 +1,43 @@
+<% const data = blog_data().meta(page); %>
+<header class="heading">
+  <h1><%= page.title %>
+    <button title="阅读设置" data-action="settings" aria-label="调节字号"><%- icon('type') %></button>
+    <button title="专注阅读" aria-label="专注阅读" data-action="focus" aria-pressed="false"><%- icon('book-open') %></button>
+  </h1>
+  <div class="meta">
+    <a href="<%= url_for('about/') %>"><%- icon('user') %><%= config.author %></a>
+    <time datetime="<%= date_xml(data.date) %>"><%- icon('clock') %><%= date(data.date, 'YYYY 年 MM 月 DD 日') %></time>
+    <span><%- icon('eye') %>约 <%= data.minutes %> 分钟</span>
+    <span><%- icon('tag') %><%= data.count %> 字</span>
+    <% page.categories.forEach(cat => { %><a href="<%= url_for(cat.path) %>"><%- icon('hash') %><%= cat.name %></a><% }) %>
+  </div>
+</header>
+<div class="wrapper">
+  <div class="actions">
+    <button data-action="save" aria-pressed="false">收藏文章</button>
+    <button data-action="saved">我的收藏</button>
+    <button data-action="settings">阅读设置</button>
+  </div>
+  <%- partial('_partial/crumbs') %>
+  <article class="card">
+    <div class="cover"><img src="<%= url_for(data.cover) %>" data-fallback="<%= url_for(data.fallback) %>" fetchpriority="high" alt=""></div>
+    <div class="article-body">
+      <% if (data.count > 300 && data.excerpt) { %>
+        <aside class="abstract">
+          <h2><%- icon('book-open') %>文章摘要</h2>
+          <p><%= data.excerpt %></p>
+        </aside>
+      <% } %>
+      <div class="prose"><%- page.content %></div>
+      <% if(page.tags.length) { %>
+        <div class="cloud">
+          <% page.tags.forEach(tag => { %><a href="<%= url_for(tag.path) %>"># <%= tag.name %></a><% }) %>
+        </div>
+      <% } %>
+    </div>
+  </article>
+  <nav class="neighbors" aria-label="前后文章">
+    <% if(page.prev) { %><a href="<%= url_for(page.prev.path) %>"><small>上一篇</small><%= page.prev.title %></a><% } %>
+    <% if(page.next) { %><a rel="next" href="<%= url_for(page.next.path) %>"><small>下一篇</small><%= page.next.title %></a><% } %>
+  </nav>
+</div>

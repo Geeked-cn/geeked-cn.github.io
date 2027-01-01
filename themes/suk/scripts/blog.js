@@ -1,0 +1,72 @@
+/* global hexo */
+'use strict';
+
+const { stripHTML, unescapeHTML, escapeHTML, url_for: urlFor } = require('hexo-util');
+
+function plain(html) {
+  return unescapeHTML(stripHTML(String(html || '').replace(/<\/(?:p|li|div|h[1-6])>/gi, ' ')))
+    .replace(/\s+/g, ' ').trim();
+}
+
+function textOf(post) {
+  return plain(post.content);
+}
+
+// 只为已发布的文章生成搜索数据。按需加载，正文不嵌入每个页面。
+hexo.extend.generator.register('suk-search', function (locals) {
+  const index = locals.posts.sort('-date').toArray().map(post => ({
+    title: post.title,
+    url: urlFor.call(this, post.path),
+    text: textOf(post),
+    labels: [...post.tags.toArray(), ...post.categories.toArray()].map(t => t.name)
+  }));
+  return { path: 'search-index.json', data: JSON.stringify(index) };
+});
+
+hexo.extend.helper.register('icon', function (name) {
+  const sprite = urlFor.call(this, '/suk/icons.svg');
+  return '<svg class="icon" aria-hidden="true" focusable="false"><use href="' +
+    escapeHTML(sprite + '#' + name).replace(/&#x2F;/g, '/') + '"></use></svg>';
+});
+
+// 索引在一次构建中复用，hexo server 下修改内容后重新计算。
+let cache;
+hexo.extend.filter.register('before_generate', () => { cache = null; });
+
+// 在 Hexo 生成索引、归档和 Atom 前统一时间，原文件和已有文章地址不变。
+hexo.extend.filter.register('before_post_render', function (post) {
+  const options = this.theme.config.posts?.[post.slug];
+  if (!options || !post.source?.startsWith('_posts/')) return post;
+  if (options.pinned) post.sticky = post.sticky || 1;
+  if (post.date.year() > 9999 && options.published) {
+    post.__permalink = post.path;
+    post.date = new Date(options.published);
+  }
+  return post;
+});
+
+hexo.extend.helper.register('blog_data', function () {
+  if (cache) return cache;
+  const { theme } = this;
+  const entries = new Map();
+  const all = this.site.posts.sort('-date').toArray();
+  let words = 0;
+  for (const [index, post] of all.entries()) {
+    const text = textOf(post);
+    const options = theme.posts?.[post.slug] || {};
+    const excerpt = plain(post.description || post.excerpt || options.description) || text;
+    const count = text.replace(/\s/g, '').length;
+    const image = (post.content || '').match(/<img\b[^>]*?\bsrc=["']([^"']+)["']/i);
+    const fallback = options.cover || theme.covers[index % theme.covers.length];
+    const cover = post.cover || post.thumbnail || (image && unescapeHTML(image[1])) || fallback;
+    entries.set(post.path, {
+      date: post.date, count, cover, fallback,
+      minutes: Math.max(1, Math.ceil(count / 350)),
+      excerpt: excerpt.length > 95 ? excerpt.slice(0, 94) + '…' : excerpt
+    });
+    words += count;
+  }
+  const meta = post => entries.get(post.path);
+  cache = { all, latest: all, meta, words };
+  return cache;
+});

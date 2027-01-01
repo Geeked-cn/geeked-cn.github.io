@@ -1,0 +1,29 @@
+<%
+const blog = blog_data();
+const groups = new Map();
+page.posts.toArray().sort((a,b) => blog.meta(b).date - blog.meta(a).date).forEach(post => {
+  const month = date(blog.meta(post).date, 'YYYY年MM月');
+  if (!groups.has(month)) groups.set(month, []);
+  groups.get(month).push(post);
+});
+%>
+<header class="heading">
+  <h1>文章归档</h1>
+  <span>目前共计 <%= blog.all.length %> 篇日志。继续努力。</span>
+</header>
+<div class="wrapper">
+  <div class="timeline">
+  <% groups.forEach((posts, month) => { %>
+    <section>
+      <h2><%= month %></h2>
+      <% posts.forEach(post => { const stamp = blog.meta(post).date; %>
+        <div>
+          <time datetime="<%= date_xml(stamp) %>"><%= date(stamp,'DD日') %></time>
+          <a href="<%= url_for(post.path) %>"><%= post.title %></a>
+        </div>
+      <% }) %>
+    </section>
+  <% }) %>
+  </div>
+  <%- partial('_partial/pages') %>
+</div>

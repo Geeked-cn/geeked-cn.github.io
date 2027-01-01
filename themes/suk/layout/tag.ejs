@@ -1,0 +1,2 @@
+<header class="heading"><h1>标签 #<%= page.tag %></h1><span>共 <%= site.tags.findOne({ name:page.tag }).length %> 篇文章</span></header>
+<%- partial('_partial/posts') %>
