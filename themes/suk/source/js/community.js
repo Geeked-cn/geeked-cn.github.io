@@ -210,6 +210,13 @@
   }
 
   if (comments) {
+    // 小屏上悬浮工具会挡住表单右侧的计数和回复按钮。
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        document.body.classList.toggle('viewing-comments', entry.isIntersecting);
+      });
+      observer.observe(comments);
+    }
     const name = $('#comment-name');
     const text = $('#comment-text');
     const feedback = $('#comment-feedback');

@@ -441,6 +441,7 @@ body:has(dialog[open]) {overflow:hidden}
   .cover+.article-body {padding-top:35px}
   .timeline {padding-left:0}
   .tools {top:165px}
+  body:is(.viewing-comments,:has(#comments:focus-within)) .tools:not(:focus-within) {display:none}
   .tools>button {background:color-mix(in srgb,var(--edge) 93%,transparent)}
   .foot {justify-content:space-between}
   .foot>a:nth-child(2) {display:none}
