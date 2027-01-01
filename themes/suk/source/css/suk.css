@@ -356,8 +356,8 @@ body:has(dialog[open]) {overflow:hidden}
   #nav-toggle {left:0;width:50px}
   .mobile-actions {right:6px}
   .mobile-actions>* {display:grid;place-items:center;width:38px;height:100%}
-  #navigation {left:0;visibility:hidden;transform:translateX(-100%);transition:transform .25s,visibility .25s}
-  .nav-open #navigation {transform:translateX(0);visibility:visible}
+  #navigation {left:0;visibility:hidden;transform:translateX(-100%)}
+  .nav-open #navigation {transform:translateX(0);visibility:visible;transition:transform .25s}
   .nav-open {overflow:hidden}
   #nav-shade {display:block;position:fixed;inset:50px 0 0 var(--rail);z-index:35;background:rgb(0 0 0 / 38%)}
   .profile {gap:18px}

@@ -23,6 +23,21 @@ hexo.extend.generator.register('suk-search', function (locals) {
   return { path: 'search-index.json', data: JSON.stringify(index) };
 });
 
+// GitHub Pages 不读取 _redirects，旧的年、月归档保留静态跳转页。
+hexo.extend.generator.register('suk-legacy-archives', function () {
+  const aliases = { '202612': '2026', '202612/03': '2026/12' };
+  return Object.entries(aliases).map(([from, to]) => {
+    const path = this.config.archive_dir + '/';
+    const target = urlFor.call(this, path + to + '/');
+    return {
+      path: path + from + '/index.html',
+      data: '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
+        '<title>文章归档</title><meta http-equiv="refresh" content="0;url=' + target + '">' +
+        '<link rel="canonical" href="' + target + '"><a href="' + target + '">打开文章归档</a></html>'
+    };
+  });
+});
+
 hexo.extend.helper.register('icon', function (name) {
   const sprite = urlFor.call(this, '/suk/icons.svg');
   return '<svg class="icon" aria-hidden="true" focusable="false"><use href="' +
