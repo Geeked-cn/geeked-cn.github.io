@@ -9,16 +9,20 @@
  *   ADMIN_PASSWORD   管理密码
  *   JWT_SECRET       签发登录令牌的随机字符串
  *   GITHUB_TOKEN     GitHub 细粒度 PAT（只给本仓库 Contents 读写）
+ *   STUDIO_GITHUB_CLIENT_ID      独立管理应用使用的 GitHub App 客户端 ID
+ *   STUDIO_GITHUB_CLIENT_SECRET  仅在服务端换取 GitHub 用户身份
  *
  * 需要的绑定（wrangler.jsonc）：
- *   AUTH_STATE       管理员密码锁定 + 扫码登录
+ *   AUTH_STATE       管理员密码锁定、扫码登录和移动端授权会话
  *   SITE_STATS       访问统计、评论和在线状态
  *   COMMUNITY_LIMITER 访客请求限频
  *   QR_LIMITER       限制生成二维码的频率
+ *   STUDIO_LIMITER   限制移动端授权和兑换请求频率
  */
 
 import qrcode from 'qrcode-generator';
 import { ADMIN_HTML } from './admin-ui.js';
+import { studioApi } from './studio-auth.js';
 
 const ORIGIN = 'https://geeked-cn.github.io';
 const REPO = 'Geeked-cn/geeked-cn.github.io';
@@ -195,6 +199,7 @@ function handleLogout() {
 async function gh(pathname, options, token) {
   const res = await fetch('https://api.github.com' + pathname, {
     ...options,
+    redirect: 'manual',
     headers: {
       authorization: 'Bearer ' + token,
       accept: 'application/vnd.github.v3+json',
@@ -205,7 +210,9 @@ async function gh(pathname, options, token) {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error('GitHub API ' + res.status + ': ' + body.slice(0, 300));
+    const err = new Error('GitHub API ' + res.status + ': ' + body.slice(0, 300));
+    err.status = res.status;
+    throw err;
   }
   return res.json();
 }
@@ -507,12 +514,25 @@ async function handleApi(request, env, url) {
     }
   }
 
+  if (path.startsWith('/api/studio/')) return studioApi(request, env, url, handleAdmin);
   if (['/api/community', '/api/comments', '/api/online'].includes(path)) {
     return handleCommunity(request, env, url);
   }
   if (!(await isAuthed(request, env))) {
     return json({ ok: false, error: 'unauthorized' }, 401);
   }
+  return handleAdmin(request, env, url, false);
+}
+
+function validFile(file) {
+  return typeof file === 'string' && file.length <= 245 && file.length > 3 &&
+    file.endsWith('.md') && !file.includes('..') && !/[/\\\u0000-\u001f\u007f]/.test(file);
+}
+
+const conflict = () => json({ok:false, error:'文章版本已改变或同名文章已存在，请刷新后重试'},409);
+
+async function handleAdmin(request, env, url, studio) {
+  const path = url.pathname;
   if (path === '/api/admin/comments') return handleCommunity(request, env, url);
 
   try {
@@ -529,8 +549,8 @@ async function handleApi(request, env, url) {
     if (path === '/api/admin/post' && request.method === 'GET') {
       if (!env.GITHUB_TOKEN) throw new Error('未配置 GITHUB_TOKEN');
       const file = url.searchParams.get('file') || '';
-      if (!file || file.includes('..')) return json({ ok: false, error: '参数不对' }, 400);
-      const { sha, text } = await readPost(POSTS_DIR + '/' + file, env.GITHUB_TOKEN);
+      if (!validFile(file)) return json({ ok: false, error: '文件名不正确' }, 400);
+      const { sha, text } = await readPost(POSTS_DIR + '/' + encodeURIComponent(file), env.GITHUB_TOKEN);
       return json({ ok: true, file, sha, text });
     }
     if (path === '/api/admin/publish' && request.method === 'POST') {
@@ -539,28 +559,34 @@ async function handleApi(request, env, url) {
       const file = String(body.file || '').trim();
       const content = String(body.content || '');
       const message = String(body.message || 'post: update via admin').slice(0, 200);
-      if (!file || file.includes('..') || !file.endsWith('.md')) {
+      if (!validFile(file)) {
         return json({ ok: false, error: '文件名不合法' }, 400);
       }
       let sha = body.sha || null;
-      if (!sha) {
+      const filename = POSTS_DIR + '/' + encodeURIComponent(file);
+      if (studio) {
+        if (body.createOnly === true ? !!sha : !/^[a-f0-9]{40}$/.test(sha || '')) return conflict();
+        if (!content.trim()) return json({ok:false,error:'文章内容不能为空'},400);
+      } else if (!sha) {
         try {
-          const existing = await readPost(POSTS_DIR + '/' + file, env.GITHUB_TOKEN);
+          const existing = await readPost(filename, env.GITHUB_TOKEN);
           sha = existing.sha;
         } catch { /* new file */ }
       }
-      await writePost(POSTS_DIR + '/' + file, content, message, sha, env.GITHUB_TOKEN);
-      return json({ ok: true, file });
+      const written = await writePost(filename, content, message, sha, env.GITHUB_TOKEN);
+      return json({ ok: true, file, sha:written.content?.sha });
     }
     if (path === '/api/admin/delete' && request.method === 'POST') {
       if (!env.GITHUB_TOKEN) throw new Error('未配置 GITHUB_TOKEN');
       const body = await readBody(request);
       const file = String(body.file || '').trim();
-      if (!file || file.includes('..') || !file.endsWith('.md')) {
+      if (!validFile(file)) {
         return json({ ok: false, error: '文件名不合法' }, 400);
       }
-      const { sha } = await readPost(POSTS_DIR + '/' + file, env.GITHUB_TOKEN);
-      await deletePost(POSTS_DIR + '/' + file, sha, 'post: delete ' + file, env.GITHUB_TOKEN);
+      const filename = POSTS_DIR + '/' + encodeURIComponent(file);
+      if (studio && !/^[a-f0-9]{40}$/.test(body.sha || '')) return conflict();
+      const sha = studio ? body.sha : (await readPost(filename, env.GITHUB_TOKEN)).sha;
+      await deletePost(filename, sha, 'post: delete ' + file, env.GITHUB_TOKEN);
       return json({ ok: true });
     }
     if (path === '/api/admin/upload' && request.method === 'POST') {
@@ -568,6 +594,12 @@ async function handleApi(request, env, url) {
       const body = await readBody(request);
       const match = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(String(body.dataUrl || ''));
       if (!match) return json({ ok: false, error: '只支持图片' }, 400);
+      if (studio) {
+        if (!['image/jpeg','image/png','image/webp'].includes(match[1])) {
+          return json({ok:false,error:'请上传 JPEG、PNG 或 WebP 图片'},400);
+        }
+        if (match[2].length > 2796204) return json({ok:false,error:'图片请控制在 2 MB 以内'},413);
+      }
       const ext = {
         'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif',
         'image/webp': '.webp', 'image/svg+xml': '.svg',
@@ -578,11 +610,16 @@ async function handleApi(request, env, url) {
         .replace(/[^\w\u4e00-\u9fa5-]+/g, '-')
         .slice(0, 40) || 'image';
       const filename = stamp + '-' + safe + ext;
-      await writeFile(UPLOAD_DIR + '/' + filename, match[2], 'img: upload ' + filename, null, env.GITHUB_TOKEN);
+      await writeFile(UPLOAD_DIR + '/' + encodeURIComponent(filename), match[2], 'img: upload ' + filename, null, env.GITHUB_TOKEN);
       return json({ ok: true, url: '/img/uploads/' + filename });
     }
     return json({ ok: false, error: 'not found' }, 404);
   } catch (err) {
+    if (studio) {
+      if (err.status === 409 || err.status === 422) return conflict();
+      if (err.status === 404) return json({ok:false,error:'文章不存在或已删除'},404);
+      return json({ok:false,error:'暂时无法访问博客仓库，请稍后重试'},502);
+    }
     return json({ ok: false, error: String(err.message || err) }, 500);
   }
 }

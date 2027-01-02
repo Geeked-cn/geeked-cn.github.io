@@ -20,6 +20,7 @@
     "test:writer": "node tools/writer/test-converter.mjs && node tools/writer/test-publish.mjs",
     "test:qr": "node --test tools/test-qr.mjs",
     "test:community": "node --test tools/test-community.mjs",
+    "test:studio": "node --test tools/test-studio.mjs",
     "deploy:cf": "wrangler pages deploy public --project-name=xhxh-blog --branch=main"
   },
   "hexo": {

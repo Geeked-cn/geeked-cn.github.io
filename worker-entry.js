@@ -4,6 +4,7 @@ export { default } from './worker.js';
 
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION = 10 * 60 * 1000;
+const STUDIO_OWNER_ID = 209116810;
 
 // 只有 Worker 通过绑定调用这些方法。密码和浏览器的领取凭证都不进入存储。
 export class AdminAuth extends DurableObject {
@@ -18,6 +19,19 @@ export class AdminAuth extends DurableObject {
         id TEXT PRIMARY KEY, status TEXT NOT NULL, expires_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS session_expiry ON sessions (expires_at);
+      CREATE TABLE IF NOT EXISTS studio_states (
+        id TEXT PRIMARY KEY, cookie_hash TEXT NOT NULL,
+        challenge TEXT NOT NULL, verifier TEXT NOT NULL, expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS studio_state_expiry ON studio_states (expires_at);
+      CREATE TABLE IF NOT EXISTS studio_tickets (
+        code_hash TEXT PRIMARY KEY, challenge TEXT NOT NULL, expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS studio_ticket_expiry ON studio_tickets (expires_at);
+      CREATE TABLE IF NOT EXISTS studio_sessions (
+        session_hash TEXT PRIMARY KEY, owner_id INTEGER NOT NULL, expires_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS studio_session_expiry ON studio_sessions (expires_at);
     `);
   }
 
@@ -48,16 +62,89 @@ export class AdminAuth extends DurableObject {
       if (previousId) this.cancelQr(previousId);
       this.sql.exec("INSERT INTO sessions (id, status, expires_at) VALUES (?, 'pending', ?)", id, expiresAt);
     });
-    if (await this.ctx.storage.getAlarm() === null) {
-      await this.ctx.storage.setAlarm(expiresAt);
-    }
+    await this.scheduleCleanup(expiresAt);
   }
 
-  // 闹钟只负责清理。即使闹钟延迟，所有授权步骤也会独立检查有效期。
+  // 扫码和安卓登录共用一个闹钟。更早到期的记录必须能提前下一次清理。
+  async scheduleCleanup(at) {
+    const pending = await this.ctx.storage.getAlarm();
+    if (pending === null || pending > at) await this.ctx.storage.setAlarm(at);
+  }
+
+  // 即使闹钟延迟，授权步骤也会独立检查有效期。
   async alarm() {
-    this.sql.exec('DELETE FROM sessions WHERE expires_at <= ?', Date.now());
-    const { next } = this.sql.exec('SELECT MIN(expires_at) AS next FROM sessions').one();
-    if (next !== null) await this.ctx.storage.setAlarm(next);
+    const now = Date.now();
+    this.sql.exec('DELETE FROM sessions WHERE expires_at <= ?', now);
+    this.sql.exec('DELETE FROM studio_states WHERE expires_at <= ?', now);
+    this.sql.exec('DELETE FROM studio_tickets WHERE expires_at <= ?', now);
+    this.sql.exec('DELETE FROM studio_sessions WHERE expires_at <= ?', now);
+    const { next } = this.sql.exec(`
+      SELECT MIN(deadline) AS next FROM (
+        SELECT MIN(expires_at) AS deadline FROM sessions
+        UNION ALL SELECT MIN(expires_at) FROM studio_states
+        UNION ALL SELECT MIN(expires_at) FROM studio_tickets
+        UNION ALL SELECT MIN(expires_at) FROM studio_sessions
+      )
+    `).one();
+    if (next !== null) await this.scheduleCleanup(next);
+  }
+
+  // verifier 是服务端向 GitHub 换取账号信息所需的临时值。
+  // 安卓端的独立 verifier 留在设备上，服务端只保存它的 challenge。
+  async createStudioState(id, cookieHash, challenge, verifier, expiresAt) {
+    this.sql.exec(`
+      INSERT INTO studio_states (id, cookie_hash, challenge, verifier, expires_at)
+      VALUES (?, ?, ?, ?, ?)
+    `, id, cookieHash, challenge, verifier, expiresAt);
+    await this.scheduleCleanup(expiresAt);
+  }
+
+  consumeStudioState(id, cookieHash) {
+    const [state] = this.sql.exec(`
+      DELETE FROM studio_states
+      WHERE id = ? AND cookie_hash = ? AND expires_at > ?
+      RETURNING challenge, verifier
+    `, id, cookieHash, Date.now()).toArray();
+    return state ?? null;
+  }
+
+  async createStudioTicket(codeHash, challenge, expiresAt) {
+    this.sql.exec(`
+      INSERT INTO studio_tickets (code_hash, challenge, expires_at) VALUES (?, ?, ?)
+    `, codeHash, challenge, expiresAt);
+    await this.scheduleCleanup(expiresAt);
+  }
+
+  async exchangeStudioTicket(codeHash, challenge, sessionHash, expiresAt) {
+    // 同一事务中消费一次性兑换码并写入会话，避免并发兑换产生多个会话。
+    const exchanged = this.ctx.storage.transactionSync(() => {
+      const now = Date.now();
+      if (expiresAt <= now) return false;
+      const [ticket] = this.sql.exec(`
+        DELETE FROM studio_tickets
+        WHERE code_hash = ? AND challenge = ? AND expires_at > ?
+        RETURNING code_hash
+      `, codeHash, challenge, now).toArray();
+      if (!ticket) return false;
+      this.sql.exec(`
+        INSERT INTO studio_sessions (session_hash, owner_id, expires_at) VALUES (?, ?, ?)
+      `, sessionHash, STUDIO_OWNER_ID, expiresAt);
+      return true;
+    });
+    if (exchanged) await this.scheduleCleanup(expiresAt);
+    return exchanged;
+  }
+
+  studioExpiry(sessionHash) {
+    const [session] = this.sql.exec(`
+      SELECT expires_at FROM studio_sessions
+      WHERE session_hash = ? AND owner_id = ? AND expires_at > ?
+    `, sessionHash, STUDIO_OWNER_ID, Date.now()).toArray();
+    return session?.expires_at ?? 0;
+  }
+
+  revokeStudio(sessionHash) {
+    this.sql.exec('DELETE FROM studio_sessions WHERE session_hash = ?', sessionHash);
   }
 
   cancelQr(id) {

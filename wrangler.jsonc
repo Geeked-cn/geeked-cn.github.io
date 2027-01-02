@@ -6,6 +6,11 @@
   "workers_dev": true,
   "ratelimits": [
     {
+      "name": "STUDIO_LIMITER",
+      "namespace_id": "8033",
+      "simple": { "limit": 20, "period": 60 }
+    },
+    {
       "name": "QR_LIMITER",
       "namespace_id": "8031",
       "simple": { "limit": 10, "period": 60 }
