@@ -44,7 +44,7 @@ async function until(condition) {
   assert.fail('超时: ' + String(condition));
 }
 
-async function updateReader(t) {
+async function updateReader(t, initial=seed) {
   const {window:w} = new JSDOM(await asset('index.html'), {
     url:origin+'/__suk_reader__/index.html',runScripts:'outside-only',pretendToBeVisual:true
   });
@@ -52,7 +52,7 @@ async function updateReader(t) {
   const q = selector => w.document.querySelector(selector);
   w.matchMedia = () => ({matches:false,addEventListener(){}});
   w.SukTransport = {site:origin,reader:true,getText:async()=>'{}',postText:async()=>'{}'};
-  w.SukData = {load:async()=>seed,refresh:async()=>seed,article:async()=>'<p>正文</p>'};
+  w.SukData = {load:async()=>initial,refresh:async()=>initial,article:async()=>'<p>正文</p>'};
   w.SukComments = {mount(){}};
   const commands = [];
   // 记录原生导航，不让 jsdom 执行自定义协议。
@@ -63,8 +63,100 @@ async function updateReader(t) {
   const app = w.SukApp;
   const update = (status, fields={})=>app.update({current:'2.3.4',status,version:'',notes:'',
     size:0,progress:0,message:'',manual:false,canInstall:false,...fields});
-  return {q,app,commands,update};
+  return {w,q,app,commands,update};
 }
+
+function mockChat(w) {
+  let active = false;
+  const calls = [];
+  w.SukChat = {
+    open(...args) { active = true; calls.push(args); },
+    isOpen:()=>active,
+    back() {
+      if (!active) return false;
+      active = false;
+      w.document.dispatchEvent(new w.Event('sukchat:close'));
+      return true;
+    }
+  };
+  return calls;
+}
+
+test('居中的 AI 聊天入口独立于导航，返回优先关闭聊天，随后只提示一次更新', async t => {
+  const {w,q,app,commands,update} = await updateReader(t);
+  const calls = mockChat(w);
+  assert.ok(q('link[rel="stylesheet"][href="./ai-chat.css"]'));
+  assert.ok(q('script[defer][src="./ai-chat.js"] ~ script[defer][src="./app.js"]'));
+  const chat = q('#tabs button:nth-child(3)');
+  assert.equal(chat.textContent.trim(),'AI 聊天');
+  chat.click();
+  assert.deepEqual(calls,[[]]);
+  q('#tabs [data-value="me"]').click();
+  q('.hero').click();
+  assert.equal(q('#app').dataset.page,'home');
+  app.visibility(false);
+  update('ready',{version:'2.4.0'});
+  app.visibility(true);
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));
+  assert.ok(w.SukChat.isOpen());
+  assert.ok(q('#modal').hidden);
+  assert.equal(app.back(),true);
+  assert.ok(!w.SukChat.isOpen());
+  assert.ok(!q('#modal').hidden);
+  assert.equal(q('#update-version').textContent,'新版本 2.4.0');
+  assert.equal(app.back(),true);
+  chat.click();
+  assert.equal(app.back(),true);
+  assert.ok(q('#modal').hidden);
+  assert.equal(app.back(),false);
+  assert.deepEqual(commands,[]);
+});
+
+test('聊天期间推迟首页重绘和重新联网的同步，关闭后保留滚动位置', async t => {
+  const {w,q,app} = await updateReader(t);
+  mockChat(w);
+  const fresh = structuredClone(seed);
+  fresh.posts[0].title = '刚更新的文章';
+  const {promise,resolve} = Promise.withResolvers();
+  let syncs = 0;
+  w.SukData.refresh = ()=>{ syncs++; return promise; };
+  const home = q('.hero');
+  q('#scroll').scrollTop = 115;
+  w.dispatchEvent(new w.Event('online'));
+  q('#tabs [data-action="chat"]').click();
+  resolve(fresh);
+  await wait(0);
+  w.dispatchEvent(new w.Event('online'));
+  assert.equal(syncs,1);
+  assert.equal(q('.hero'),home);
+  assert.equal(app.back(),true);
+  assert.equal(syncs,2);
+  assert.equal(q('.hero strong').textContent,fresh.posts[0].title);
+  assert.equal(q('#scroll').scrollTop,115);
+});
+
+test('问小桃只传当前文章标题及最多 6000 个 UTF-16 码元的纯文本，截断避开半个表情', async t => {
+  const data = structuredClone(seed);
+  const post = data.posts[0];
+  post.text = '文'.repeat(5999) + '🍑结尾';
+  const {w,q,app,update} = await updateReader(t,data);
+  const calls = mockChat(w);
+  q('.hero').click();
+  await until(()=>!q('#body').hasAttribute('aria-busy'));
+  const ask = q('#top [data-action="chat"]');
+  assert.equal(ask.textContent.trim(),'问小桃');
+  q('#comments').textContent = '评论和昵称';
+  ask.click();
+  assert.deepEqual({...calls[0][0]},{title:post.title,text:'文'.repeat(5999)});
+  q('[data-action="preferences"]').click();
+  update('ready',{version:'2.4.0'});
+  assert.ok(q('#modal').hidden);
+  assert.equal(app.back(),true);
+  assert.equal(q('#app').dataset.page,'article');
+  assert.ok(q('#modal').hidden);
+  assert.equal(app.back(),true);
+  assert.ok(!q('#modal').hidden);
+});
 
 test('手动检查应用版本、重试和下载进度均由原生状态驱动', async t => {
   const {q,app,commands,update} = await updateReader(t);
@@ -220,6 +312,12 @@ test('客户端与本地 Worker 联调，覆盖同步、在线、搜索、收藏
   q('.sc-name').value = '读者';
   q('.sc-text').value = '一段草稿';
   q('.sc-text').dispatchEvent(new w.Event('input',{bubbles:true}));
+  const calls = mockChat(w);
+  q('#top [data-action="chat"]').click();
+  assert.deepEqual({...calls[0][0]},{title:posts[0].title,text:posts[0].text.slice(0,6000)});
+  assert.equal(w.SukApp.back(),true);
+  assert.equal(q('.sc-name').value,'读者');
+  assert.equal(q('.sc-text').value,'一段草稿');
   w.SukApp.back();
   q('.row').click();
   await until(()=>q('.sc-submit'));

@@ -186,7 +186,7 @@ try {
             if (-not $apk.GetEntry($required)) { throw "APK 缺少 $required" }
         }
         if (-not $CheckOnly) {
-            foreach ($file in @('index.html', 'seed.json', 'data.js', 'app.css', 'app.js', 'comments.css', 'comments.js', 'transport.js')) {
+            foreach ($file in @('index.html', 'seed.json', 'data.js', 'app.css', 'app.js', 'comments.css', 'comments.js', 'transport.js', 'ai-chat.js', 'ai-chat.css', 'ai-face.svg')) {
                 $entry = $apk.GetEntry('assets/web/' + $file)
                 if (-not $entry -or $entry.Length -eq 0) { throw "未打包必需资源 $file" }
             }

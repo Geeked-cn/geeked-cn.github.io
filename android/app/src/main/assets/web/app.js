@@ -7,6 +7,12 @@
   const tabs = $('#tabs'), modal = $('#modal'), sheet = $('#sheet');
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
   const ico = (id, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="./img/icons.svg#${id}"></use></svg>`;
+  const sparkles = `<svg class="sparkles" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+    <path d="M11 4c1.5 7.5 3 9 10 11-7 1.8-8.5 3.5-10 11C9.4 18.5 8 16.8 1 15 8 13 9.4 11.5 11 4Z"/>
+    <path fill="var(--gold)" d="M21 1c.8 4.2 1.7 5.2 5.8 6.2C22.7 8.3 21.8 9.3 21 13.5c-.9-4.2-1.8-5.2-5.9-6.3C19.2 6.2 20.1 5.2 21 1Z"/>
+    <circle cx="22" cy="22" r="1.8"/>
+  </svg>`;
+  const chatOpen = () => window.SukChat?.isOpen();
   function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem('suk:app:' + key)) ?? fallback; }
     catch { return fallback; }
@@ -17,6 +23,7 @@
   }
   let notifyTimer;
   function alertUser(text) {
+    if (chatOpen()) return;
     clearTimeout(notifyTimer);
     const n = $('#notice');
     n.textContent = text;
@@ -25,6 +32,7 @@
   }
   let articles = [], updated = 0, loading = false, online = null, counts = {}, total = null;
   let visible = true, heartbeatTimer, beatBusy = false, lastSync = 0;
+  let syncPending = false, redrawPending = false;
   let route = { view:'home', slide:0, tag:'', scroll:0 };
   const history = [];
   const saved = new Set(read('saved', []));
@@ -37,6 +45,7 @@
   let release = { current:'', status:'idle' }, promptedVersion = '';
   const navItems = [
     ['home','home','首页'],['archive','archive','归档'],
+    ['chat',null,'AI 聊天'],
     ['saved','bookmark','收藏'],['me','user','我的']
   ];
   const modeLabels = { system:'跟随系统', light:'浅色', dark:'深色' };
@@ -57,9 +66,11 @@
   function nav() {
     tabs.hidden = !navItems.some(n => n[0] === route.view);
     if (tabs.hidden) return;
-    tabs.innerHTML = navItems.map(([key, icon, label]) =>
-      `<button data-action="tab" data-value="${key}" ${route.view === key ? 'aria-current="page"' : ''}>
-        <span>${ico(icon)}</span>${label}</button>`).join('');
+    tabs.innerHTML = navItems.map(([key, icon, label]) => {
+      if (key === 'chat') return `<button data-action="chat" aria-haspopup="dialog"><span>${sparkles}</span>${label}</button>`;
+      return `<button data-action="tab" data-value="${key}" ${route.view === key ? 'aria-current="page"' : ''}>
+        <span>${ico(icon)}</span>${label}</button>`;
+    }).join('');
   }
   function button(icon, label, action, cls = '', value = '') {
     return `<button class="tool ${cls}" data-action="${action}" aria-label="${esc(label)}" data-value="${esc(value)}">${ico(icon)}</button>`;
@@ -292,7 +303,7 @@
     install.textContent = canInstall ? '立即安装' : '去授权';
   }
   function refreshUpdate() {
-    if (!reader || !screenId) return;
+    if (!reader || !screenId || chatOpen()) return;
     const ready = release.status === 'ready';
     $$('[data-app-version]').forEach(el => { el.textContent = release.current; });
     const label = $('#update-label');
@@ -352,9 +363,11 @@
   async function article(id) {
     const post = getPost(route.path) || route.post;
     if (!post) { back(); return; }
+    route.post = post;
     recents = [post.path, ...recents.filter(p=>p!==post.path)].slice(0,100);
     save('recents',recents);
-    plainHeader('阅读', button('type','阅读设置','preferences') + bookmark(post) + button('share-2','分享文章','share'),true);
+    const ask = `<button data-action="chat" aria-haspopup="dialog">${sparkles}问小桃</button>`;
+    plainHeader('阅读', ask + button('type','阅读设置','preferences') + bookmark(post) + button('share-2','分享文章','share'),true);
     top.insertAdjacentHTML('beforeend','<div id="progress"></div>');
     lastProgress = 0;
     const idx = articles.findIndex(p=>p.path===post.path);
@@ -427,6 +440,7 @@
     draw();
   }
   function back() {
+    if (window.SukChat?.back()) return true;
     if (!modal.hidden) { closeSheet(); return true; }
     if (history.length) {
       leave();
@@ -468,7 +482,18 @@
       if (e.name !== 'AbortError') alertUser('暂时无法分享');
     }
   }
+  function openChat() {
+    if (!modal.hidden) return;
+    if (!window.SukChat) { alertUser('聊天暂时不可用'); return; }
+    $('#notice').hidden = true;
+    if (route.view !== 'article') { window.SukChat.open(); return; }
+    // 只使用当前阅读版本的索引正文，不从含有评论及草稿的页面提取内容。
+    const post = route.post;
+    const text = post.text.slice(0,6000).replace(/[\uD800-\uDBFF]$/, '');
+    window.SukChat.open({title:post.title, text});
+  }
   document.addEventListener('click', e=>{
+    if (chatOpen() || (!app.contains(e.target) && !modal.contains(e.target))) return;
     const link = e.target.closest('a[href]');
     if (link) {
       const url = new URL(link.href);
@@ -484,6 +509,7 @@
     if (!el || el.disabled) return;
     const {action,value} = el.dataset;
     switch(action) {
+      case 'chat': openChat(); break;
       case 'sync': sync(true); break;
       case 'read': open({view:'article',path:value,post:getPost(value)}); break;
       case 'tab':
@@ -545,7 +571,9 @@
       case 'dismiss': closeSheet(); break;
     }
   });
-  document.addEventListener('keydown', e=>{ if (e.key==='Escape') back(); });
+  document.addEventListener('keydown', e=>{
+    if (e.key === 'Escape' && !e.defaultPrevented && !chatOpen()) back();
+  });
   document.addEventListener('error', e=>{
     if (e.target.matches?.('img.art') && !e.target.dataset.fallback) {
       e.target.dataset.fallback = '1';
@@ -558,7 +586,7 @@
   let startY, startX, distance = 0;
   main.addEventListener('touchstart', event=>{
     distance = 0;
-    if (route.view !== 'home' || loading || main.scrollTop > 0 || event.touches.length!==1) {
+    if (route.view !== 'home' || chatOpen() || loading || main.scrollTop > 0 || event.touches.length!==1) {
       startY = null; return;
     }
     startY = event.touches[0].clientY;
@@ -578,7 +606,7 @@
     pull.textContent=distance>36 ? '松开同步' : '下拉同步';
   },{passive:true});
   function finishPull(e) {
-    if (e.type === 'touchend' && distance>36) sync(true);
+    if (e.type === 'touchend' && distance>36 && !chatOpen()) sync(true);
     startY=null;
     distance=0;
     pull.style.height='0px';
@@ -588,6 +616,8 @@
 
   async function sync(manual=false) {
     if (loading) return;
+    if (chatOpen()) { syncPending = true; return; }
+    syncPending = false;
     loading = true;
     lastSync = Date.now();
     refreshStatus();
@@ -602,8 +632,11 @@
       articles = next.posts;
       updated = next.updatedAt;
       if (changed && !['article','search'].includes(route.view) && modal.hidden) {
-        route.scroll = main.scrollTop;
-        draw();
+        if (chatOpen()) redrawPending = true;
+        else {
+          route.scroll = main.scrollTop;
+          draw();
+        }
       }
       if (manual) alertUser('已同步 ' + articles.length + ' 篇文章');
     } catch {
@@ -613,6 +646,14 @@
       refreshStatus();
     }
   }
+  document.addEventListener('sukchat:close',()=>{
+    if (redrawPending) {
+      redrawPending = false;
+      route.scroll = main.scrollTop;
+      draw();
+    } else refreshUpdate();
+    if (syncPending) sync();
+  });
   async function community() {
     try {
       const data = JSON.parse(await getText('/api/community'));

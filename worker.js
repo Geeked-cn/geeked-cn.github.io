@@ -11,6 +11,7 @@
  *   GITHUB_TOKEN     GitHub 细粒度 PAT（只给本仓库 Contents 读写）
  *   STUDIO_GITHUB_CLIENT_ID      独立管理应用使用的 GitHub App 客户端 ID
  *   STUDIO_GITHUB_CLIENT_SECRET  仅在服务端换取 GitHub 用户身份
+ *   AI_BASE_URL、AI_MODEL、AI_API_KEY   可选，配置完整后启用小桃
  *
  * 需要的绑定（wrangler.jsonc）：
  *   AUTH_STATE       管理员密码锁定、扫码登录和移动端授权会话
@@ -18,11 +19,13 @@
  *   COMMUNITY_LIMITER 访客请求限频
  *   QR_LIMITER       限制生成二维码的频率
  *   STUDIO_LIMITER   限制移动端授权和兑换请求频率
+ *   AI_LIMITER       限制每个访客的聊天请求频率
  */
 
 import qrcode from 'qrcode-generator';
 import { ADMIN_HTML } from './admin-ui.js';
 import { studioApi } from './studio-auth.js';
+import { handleAi } from './ai-chat.js';
 
 const ORIGIN = 'https://geeked-cn.github.io';
 const REPO = 'Geeked-cn/geeked-cn.github.io';
@@ -514,6 +517,7 @@ async function handleApi(request, env, url) {
     }
   }
 
+  if (path.startsWith('/api/ai/')) return handleAi(request, env, url);
   if (path.startsWith('/api/studio/')) return studioApi(request, env, url, handleAdmin);
   if (['/api/community', '/api/comments', '/api/online'].includes(path)) {
     return handleCommunity(request, env, url);

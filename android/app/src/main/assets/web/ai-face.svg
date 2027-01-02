@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="fruit" x1=".3" x2=".6" y2="1">
+      <stop stop-color="#FFDEC9"/><stop offset=".58" stop-color="#FFAD9E"/><stop offset="1" stop-color="#F57987"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".6" y2="1">
+      <stop stop-color="#88D9A2"/><stop offset="1" stop-color="#37A286"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M63 34Q62 19 74 12" stroke="#80483E" stroke-width="5"/>
+    <path d="M65 28Q74 2 107 12Q91 36 65 28Z" fill="url(#leaf)" stroke="#225E50" stroke-width="3.5"/>
+    <path d="M65 29Q77 21 90 18" stroke="#225E50" stroke-width="2.5"/>
+    <path d="M58 29Q42 25 36 9Q54 9 58 29" fill="#B5E9AB" stroke="#225E50" stroke-width="3"/>
+    <path d="M63 32C97 14 124 47 119 78C115 104 86 116 68 120Q64 121 60 120C38 115 12 103 9 78C3 42 34 14 63 32Z" fill="url(#fruit)" stroke="#703E42" stroke-width="4"/>
+    <path d="M63 32Q76 40 74 53" stroke="#DF796B" stroke-width="3"/>
+    <path d="M24 57Q28 44 42 40" stroke="#FFF3E1" stroke-width="7"/>
+    <g fill="#EC6774" opacity=".74">
+      <ellipse cx="31" cy="85" rx="12" ry="7"/><ellipse cx="97" cy="85" rx="12" ry="7"/>
+    </g>
+    <g fill="#522E39">
+      <ellipse cx="42" cy="71" rx="6" ry="8.7"/><ellipse cx="86" cy="71" rx="6" ry="8.7"/>
+    </g>
+    <g fill="#fff"><circle cx="40.5" cy="68.5" r="2"/><circle cx="84.5" cy="68.5" r="2"/></g>
+    <path d="M54 80Q64 84 74 80C72 97 56 97 54 80Z" fill="#8D394D" stroke="#632F3D" stroke-width="3"/>
+    <path d="M59 88Q64 84 69 88Q64 95 59 88" fill="#FFADB6"/>
+    <path d="M37 68L34 66M91 68L94 66" stroke="#522E39" stroke-width="3"/>
+    <path d="M26 84L24 87M32 84L30 87M96 84L94 87M102 84L100 87" stroke="#FFD1BD" stroke-width="2.2"/>
+  </g>
+</svg>

@@ -2,6 +2,10 @@
 
 基于 [Hexo](https://hexo.io/) 的博客。当前使用 [Suk 主题](themes/suk/README.md)，保留 `mono` 和 `paper` 备用。GitHub Pages 托管文章，Cloudflare Worker 提供访客互动和管理后台。
 
+## 小桃 AI
+
+网页顶部和 Android 阅读端底栏都可以聊天，文章页可点「问小桃」并在发问时附上当前文章节选。接入前提供本地预设对话。按[小桃配置说明](docs/ai-chat.md)在 Cloudflare Worker 填写兼容接口地址、模型名和密钥后，两端重新打开即可自由聊天。
+
 ## 评论与在线人数
 
 - 在文章末尾填写昵称和评论，或点击一条已公开评论的「回复」。提交后先进入待审核列表。昵称最多 24 字，正文最多 1000 字，不收集邮箱。文章 Front Matter 设置 `comments: false` 可关闭新评论。

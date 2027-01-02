@@ -100,7 +100,16 @@ main {flex:auto}
   height:31px;width:180px;padding-left:15px;margin-left:19px;box-shadow:var(--shade);font-size:13px;color:var(--muted);
 }
 .search-pill .icon {box-sizing:content-box;padding:7px 10px;background:light-dark(#fff,#191919);border-radius:0 18px 18px 0;color:var(--strong)}
-.notice {margin-left:auto}
+.bar-main .chat-entry {margin-left:auto}
+.chat-entry {
+  flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  padding:3px 12px 3px 4px;border-radius:24px;border:1px solid light-dark(#f2c3bb,#794c50);
+  color:light-dark(#953d48,#ffc4c0);font-weight:700;box-shadow:var(--shade);
+  background:linear-gradient(115deg,light-dark(#fff9f1,#473931),light-dark(#ffe6e7,#462c34));
+}
+.chat-entry:hover {color:light-dark(#842635,#ffddd5);box-shadow:0 2px 9px #d26c763b}
+.chat-entry:hover img {transform:rotate(-8deg)}
+.notice {margin-left:8px}
 .notice b {position:absolute;top:9px;left:35px;font:12px/16px SukSans,sans-serif;color:#fff;border-radius:4px;background:#e5282c;padding:0 5px}
 .popup {
   position:absolute;top:100%;left:0;background:var(--surface);box-shadow:var(--floating);
@@ -234,8 +243,8 @@ main {flex:auto}
 .heading .meta {margin-top:10px}
 .actions,.crumbs {display:flex;align-items:center;gap:8px}
 .actions,.crumbs,.neighbors {margin-bottom:var(--space)}
-.actions button {padding:8px 14px;border:1px solid var(--line);border-radius:30px}
-.actions button:hover,.actions button[aria-pressed=true] {background:var(--surface);color:var(--accent)}
+.actions button:not(.chat-entry) {padding:8px 14px;border:1px solid var(--line);border-radius:30px}
+.actions button:not(.chat-entry):hover,.actions button[aria-pressed=true] {background:var(--surface);color:var(--accent)}
 .crumbs {padding:8px 15px;background:var(--surface);border-radius:4px}
 .crumbs>span:first-of-type {opacity:.5}
 .crumbs>div {display:flex;align-items:center;gap:12px;margin-left:auto}
@@ -404,12 +413,16 @@ body:has(dialog[open]) {overflow:hidden}
 @media (max-width:767px) {
   :root {--width:100%;--space:15px;--inner:15px;--heading:17px;--cover:185px;--rail:min(75vw,320px)}
   .columns {margin:0}
-  .bar-main {display:none}
+  .bar-main {flex:none;padding:0}
+  .bar-main>:not(.chat-entry) {display:none}
   .mobile-only {display:flex;align-items:center;justify-content:center}
-  .brand-area {width:100%;justify-content:center}
-  #nav-toggle,.mobile-actions {position:absolute;height:100%}
-  #nav-toggle {left:0;width:50px}
-  .mobile-actions {right:6px}
+  .topbar {background:var(--nav)}
+  .reading .topbar {background:var(--bar)}
+  .brand-area {width:auto;flex:1;min-width:0;background:inherit}
+  .reading .brand-area {justify-content:center}
+  .brand {padding:0;white-space:nowrap;min-width:0;overflow:hidden}
+  #nav-toggle {flex:none;width:44px;height:100%}
+  .mobile-actions {margin:0 6px}
   .mobile-actions>* {display:grid;place-items:center;width:38px;height:100%}
   #navigation {left:0;visibility:hidden;transform:translateX(-100%)}
   .nav-open #navigation {transform:translateX(0);visibility:visible;transition:transform .25s}
@@ -436,8 +449,8 @@ body:has(dialog[open]) {overflow:hidden}
   .comment-actions button {padding:9px 12px}
   .heading h1 {font-size:28px}
   .heading .meta {row-gap:3px}
-  .actions {flex-wrap:wrap}
-  .actions button {padding:8px 13px}
+  .actions {display:grid;grid-template-columns:max-content repeat(3,minmax(0,86px));gap:5px;margin-right:32px}
+  .actions button:not(.chat-entry) {padding-inline:0}
   .cover+.article-body {padding-top:35px}
   .timeline {padding-left:0}
   .tools {top:165px}
@@ -454,9 +467,13 @@ body:has(dialog[open]) {overflow:hidden}
   .comment-actions button {align-self:flex-end}
   .timeline a {padding-inline:10px}
   .crumbs>div {gap:7px}
-  .brand {font-size:17px;gap:7px}
-  .actions {gap:5px}
-  .actions button {padding:8px 10px}
+  .brand {font-size:17px}
+  .brand .icon {display:none}
+  .bar-main .chat-entry {font-size:13px;gap:4px;padding-right:9px}
+  .mobile-actions {margin:0 2px}
+}
+@media (max-width:359px) {
+  .actions {grid-template-columns:1fr 1fr}
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}

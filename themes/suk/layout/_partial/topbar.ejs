@@ -2,10 +2,6 @@
   <div class="brand-area">
     <button type="button" class="mobile-only" id="nav-toggle" aria-label="打开导航" aria-controls="navigation" aria-expanded="false"><%- icon('menu') %></button>
     <a class="brand" href="<%= url_for('/') %>"><%- icon('home') %><%= config.author %>'s Blog</a>
-    <div class="mobile-only mobile-actions">
-      <a href="<%= full_url_for(theme.admin_path) %>" aria-label="登录"><%- icon('user') %></a>
-      <button class="open-search" aria-label="搜索"><%- icon('search') %></button>
-    </div>
   </div>
   <div class="bar-main">
     <nav class="quick" aria-label="快捷操作">
@@ -38,6 +34,9 @@
       </details>
     </nav>
     <button class="search-pill open-search" aria-label="搜索文章（Ctrl + K）"><span>搜索（Ctrl + K）</span><%- icon('search') %></button>
+    <button type="button" class="chat-entry" data-action="chat" aria-haspopup="dialog" title="和小桃聊聊">
+      <img src="<%= url_for('/suk/ai-face.svg') %>" width="28" height="28" alt="">小桃 AI
+    </button>
     <details class="notice">
       <summary title="最新文章" aria-label="最新文章"><%- icon('message-square') %><b>新</b></summary>
       <div class="popup">
@@ -48,5 +47,9 @@
       </div>
     </details>
     <a class="login" href="<%= full_url_for(theme.admin_path) %>" title="登录 / 扫码登录" aria-label="登录"><%- icon('key') %></a>
+  </div>
+  <div class="mobile-only mobile-actions">
+    <a href="<%= full_url_for(theme.admin_path) %>" aria-label="登录"><%- icon('user') %></a>
+    <button class="open-search" aria-label="搜索"><%- icon('search') %></button>
   </div>
 </header>

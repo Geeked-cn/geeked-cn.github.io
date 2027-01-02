@@ -30,8 +30,10 @@ const canonical = config.url.replace(/\/$/, '') + url_for((page.path || '').repl
   </script>
   <link rel="preload" href="<%= url_for('/suk/sans-400.woff2') %>" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<%= url_for('/css/suk.css') %>">
+  <link rel="stylesheet" href="<%= url_for('/css/ai-chat.css') %>">
   <script defer src="<%= url_for('/js/suk.js') %>"></script>
   <script defer src="<%= url_for('/js/community.js') %>"></script>
+  <script defer src="<%= url_for('/js/ai-chat.js') %>"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>

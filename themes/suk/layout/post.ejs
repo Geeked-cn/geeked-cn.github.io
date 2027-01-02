@@ -17,6 +17,9 @@
 </header>
 <div class="wrapper">
   <div class="actions">
+    <button type="button" class="chat-entry" data-action="chat" data-post-title="<%= page.title %>" aria-haspopup="dialog" title="和小桃聊聊这篇文章">
+      <img src="<%= url_for('/suk/ai-face.svg') %>" width="28" height="28" alt="">问小桃
+    </button>
     <button data-action="save" aria-pressed="false">收藏文章</button>
     <button data-action="saved">我的收藏</button>
     <button data-action="settings">阅读设置</button>

@@ -240,6 +240,19 @@
     if (event.key === 'Enter' && !event.isComposing) $('#hits a')?.click();
   };
 
+  function openChat(title) {
+    if (!window.SukChat) return flash('小桃暂时无法加载，请刷新页面后重试。');
+    const prose = title !== undefined && $('#main article .prose')?.cloneNode(true);
+    if (!prose) return window.SukChat.open();
+    for (const el of $$('form,input,textarea,select,button,script,style,noscript,[hidden],#comments', prose)) el.remove();
+    for (const br of $$('br', prose)) br.replaceWith('\n');
+    window.SukChat.open({ title, text: prose.textContent.trim() });
+  }
+  document.addEventListener('sukchat:open', () => {
+    menu(false);
+    if (dialog.open) dialog.close();
+  });
+
   const list = $('#recommend');
   const picks = [...list.children];
   let selected = 'pick';
@@ -297,6 +310,9 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     switch (button.dataset.action) {
+      case 'chat':
+        openChat(button.dataset.postTitle);
+        break;
       case 'focus':
         focusReading(!document.body.classList.contains('reading'));
         break;
@@ -321,11 +337,12 @@
     }
   });
   document.addEventListener('keydown', event => {
+    if (event.defaultPrevented) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      showLookup(false);
+      if (!window.SukChat?.isOpen()) showLookup(false);
     }
-    if (event.key !== 'Escape' || dialog.open) return;
+    if (event.key !== 'Escape' || dialog.open || window.SukChat?.isOpen()) return;
     if (!settings.hidden) openSettings(false);
     else if (document.body.classList.contains('nav-open')) {
       menu(false);

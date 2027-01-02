@@ -6,6 +6,11 @@
   "workers_dev": true,
   "ratelimits": [
     {
+      "name": "AI_LIMITER",
+      "namespace_id": "8034",
+      "simple": { "limit": 8, "period": 60 }
+    },
+    {
       "name": "STUDIO_LIMITER",
       "namespace_id": "8033",
       "simple": { "limit": 20, "period": 60 }

@@ -1,7 +1,17 @@
 /* global hexo */
 'use strict';
 
+const { readFile } = require('node:fs/promises');
+const { basename, join } = require('node:path');
 const { stripHTML, unescapeHTML, escapeHTML, url_for: urlFor } = require('hexo-util');
+
+// 网站和 Android 共用聊天组件，hexo server 每次请求时读取最新文件。
+hexo.extend.generator.register('suk-chat', function () {
+  const web = join(this.base_dir, 'android/app/src/main/assets/web');
+  return ['js/ai-chat.js', 'css/ai-chat.css', 'suk/ai-face.svg'].map(path => ({
+    path, data: () => readFile(join(web, basename(path)))
+  }));
+});
 
 function plain(html) {
   return unescapeHTML(stripHTML(String(html || '').replace(/<\/(?:p|li|div|h[1-6])>/gi, ' ')))

@@ -57,6 +57,9 @@ button,li,h1,h2,h3,p {overflow-wrap:anywhere}
 #tabs [aria-current] span {background:var(--tint)}
 #tabs [aria-current] .i {stroke-width:2.15}
 #tabs [aria-current] .i:has([href$="#bookmark"]) {fill:var(--accent)}
+#tabs [data-action=chat] {color:var(--accent);font-weight:700;white-space:nowrap}
+#tabs [data-action=chat] span {color:#fff;background:linear-gradient(135deg,#288b78,#125344);box-shadow:inset 0 1px #ffffff40,0 3px 8px #145d4826}
+#tabs .sparkles {width:25px;height:25px}
 .splash,.empty {min-height:55vh;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:12px}
 .splash img {width:56px}
 .featured {position:relative;isolation:isolate;border-radius:23px;overflow:hidden;background:#223831;box-shadow:0 6px 18px #193c2f13}
@@ -142,6 +145,8 @@ button,li,h1,h2,h3,p {overflow-wrap:anywhere}
 .setting small {font-size:13px;color:var(--muted)}
 .setting>.i:first-child {color:var(--accent);height:19px;width:19px}
 /* 阅读 */
+#top [data-action=chat] {display:flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;border-radius:22px;white-space:nowrap;font-size:14px;font-weight:650;color:var(--accent);background:var(--tint)}
+#top .sparkles {width:20px;height:20px}
 #progress {width:100%;position:absolute;left:0;bottom:0;background:var(--accent);height:2px;transform-origin:0 0;transform:scaleX(0)}
 .reading {padding:7px 0 0;max-width:670px;margin:auto}
 .reading h1 {font-size:clamp(26px,7.3vw,34px);line-height:1.4;font-weight:750;letter-spacing:-.5px}
@@ -214,6 +219,9 @@ button,li,h1,h2,h3,p {overflow-wrap:anywhere}
 #notice {position:fixed;bottom:90px;left:50%;transform:translateX(-50%);border-radius:24px;max-width:90%;width:max-content;z-index:8;background:var(--notice);color:var(--contrast);font-size:14px;line-height:1.5;padding:11px 18px;box-shadow:0 5px 16px #0d181520;pointer-events:none}
 @media(max-width:360px) {
   :root {--gutter:15px}
+  #app[data-page=article] #top {gap:6px}
+  #app[data-page=article] #top .right {gap:2px}
+  #top [data-action=chat] {padding:0 8px}
   .brand {font-size:23px}
   .thumb {height:70px}
   .row {gap:12px;padding:14px 0;min-height:96px}

@@ -21,6 +21,7 @@
     "test:qr": "node --test tools/test-qr.mjs",
     "test:community": "node --test tools/test-community.mjs",
     "test:studio": "node --test tools/test-studio.mjs",
+    "test:ai": "node --test --test-concurrency=1 tools/test-ai.mjs tools/test-ai-ui.mjs",
     "deploy:cf": "wrangler pages deploy public --project-name=xhxh-blog --branch=main"
   },
   "hexo": {

@@ -1,0 +1,132 @@
+/* Shared reader and website chat. Keep the dialog independent of host theme selectors. */
+html.peach-open, html.peach-open body {overflow:hidden;overscroll-behavior:none}
+#suk-chat {
+  --pc-base:#fffbfa;--pc-bloom:#ffe7dd;--pc-surface:#fff;--pc-ink:#382f35;--pc-warm:#a73550;
+  --pc-sub:#795f65;--pc-edge:#f0deda;--pc-tint:#ffede6;--pc-user:#b5445a;--pc-accent:#b33e58;
+  --pc-shadow:#7036470d;--pc-gold:#ecaa47;
+  --pc-space:clamp(14px,4vw,24px);--pc-vh:var(--peach-vh,100vh);
+  position:fixed;inset:var(--peach-y,0px) 0 auto;margin:auto;
+  top:calc(var(--peach-y,0px) + var(--pc-vh) * .5);transform:translateY(-50%);
+  border:none;outline:none;padding:0;width:min(536px,94vw);max-width:none;max-height:none;
+  height:min(752px,calc(var(--pc-vh) - 44px));border-radius:28px;
+  background:var(--pc-base);color:var(--pc-ink);box-shadow:0 26px 92px #29152647;
+  font-size:15px;line-height:1.6;text-align:left;overflow:hidden;z-index:120;
+}
+#suk-chat:not([open]) {display:none}
+#suk-chat::backdrop {background:#15152770;backdrop-filter:blur(5px)}
+#suk-chat[data-dark] {
+  --pc-base:#201d23;--pc-bloom:#442c38;--pc-surface:#2e2930;--pc-ink:#fff5ee;--pc-warm:#ffb0ab;
+  --pc-sub:#ceb9bf;--pc-edge:#4b3b42;--pc-tint:#492f38;--pc-user:#a03e55;--pc-accent:#bc4963;
+  --pc-shadow:#08050b29;--pc-gold:#f4bf75;color-scheme:dark;
+}
+#suk-chat * {box-sizing:border-box}
+#suk-chat [hidden] {display:none!important}
+#suk-chat :is(h2,p,form) {margin:0;padding:0}
+#suk-chat button {font:inherit;color:inherit;border:none;background:none;padding:0;display:flex;
+  align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+#suk-chat button:disabled {opacity:.4;cursor:default}
+#suk-chat button:focus-visible {outline:2px solid var(--pc-accent);outline-offset:-2px}
+#suk-chat svg {width:20px;height:20px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+#suk-chat .peach-frame {height:100%;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse 100% 340px at 50% 0%,var(--pc-bloom),transparent)}
+#suk-chat .peach-bar {flex:none;min-height:62px;display:flex;align-items:center;justify-content:space-between;
+  padding:env(safe-area-inset-top,0px) 12px 0;gap:8px}
+#suk-chat .peach-icon {width:42px;height:42px;border-radius:50%;flex:none}
+#suk-chat .peach-brand {display:flex;align-items:center;gap:7px}
+#suk-chat .peach-brand b {font-size:18px;letter-spacing:.05em;font-weight:700}
+#suk-chat .peach-brand span {font-size:11px;line-height:1.5;letter-spacing:.06em;font-weight:700;
+  border:1px solid currentColor;color:var(--pc-warm);border-radius:7px;padding:0 5px}
+#suk-chat :is(.peach-source,.peach-confirm) {margin:0 var(--pc-space) 8px;display:flex;align-items:center;
+  padding:2px 4px 2px 14px;border:1px solid var(--pc-edge);border-radius:15px;
+  background:var(--pc-surface);font-size:14px;gap:9px;color:var(--pc-sub)}
+#suk-chat .peach-source>svg {color:var(--pc-warm);width:18px}
+#suk-chat .peach-source span {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#suk-chat .peach-confirm {padding-right:12px;line-height:1.4}
+#suk-chat .peach-confirm span {flex:1}
+#suk-chat .peach-confirm button {min-width:40px;min-height:40px;font-weight:600}
+#suk-chat [data-chat=erase] {color:var(--pc-warm)}
+#suk-chat .peach-scroll {display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:8px var(--pc-space) 16px;outline:none;scrollbar-width:thin}
+#suk-chat .peach-scroll>* {flex:none}
+#suk-chat .peach-hello {text-align:center;margin:auto 0 24px;padding-top:5px}
+#suk-chat:is([data-state=offline],[data-state=checking]) .peach-hello {margin-block:auto}
+#suk-chat .peach-hello h2 {font-size:clamp(23px,6.4vw,28px);line-height:1.45;letter-spacing:-.03em;font-weight:750}
+#suk-chat .peach-hello p {font-size:14px;color:var(--pc-sub);margin:6px auto 0;text-wrap:balance;max-width:340px}
+#suk-chat .peach-art {position:relative;margin:0 auto 12px;width:184px;height:clamp(82px,15vh,122px);
+  display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 91%,var(--pc-edge),transparent 50%)}
+#suk-chat .peach-art img {height:91%;transform:rotate(-9deg);filter:drop-shadow(0 7px 5px var(--pc-shadow))}
+#suk-chat .peach-art i {position:absolute;width:18px;height:18px;background:var(--pc-gold);
+  clip-path:polygon(50% 0,65% 37%,100% 50%,65% 63%,50% 100%,36% 63%,0 50%,36% 37%)}
+#suk-chat .peach-art i:first-child {top:20%;left:9%}
+#suk-chat .peach-art i:nth-child(2) {width:12px;height:12px;top:17%;right:13%;background:#f68f87}
+#suk-chat .peach-art i:nth-child(3) {bottom:18%;right:8%;width:23px;height:23px}
+#suk-chat .peach-art i:nth-child(4) {bottom:10%;left:18%;width:10px;height:10px;background:#f68f87}
+#suk-chat .peach-questions {display:flex;flex-direction:column;gap:10px;padding:0 3%;margin:0 0 auto}
+#suk-chat .peach-questions:empty {display:none}
+#suk-chat .peach-questions button {width:100%;text-align:left;gap:12px;color:var(--pc-ink);
+  min-height:52px;padding:9px 14px;border:1px solid var(--pc-edge);background:var(--pc-surface);
+  border-radius:17px;box-shadow:0 3px 6px var(--pc-shadow);font-size:14px;font-weight:550}
+#suk-chat .peach-questions span {flex:1}
+#suk-chat .peach-questions svg:first-child {color:#de637b}
+#suk-chat .peach-questions button:nth-child(2) svg:first-child {color:#38a28c}
+#suk-chat .peach-questions button:nth-child(3) svg:first-child {color:#d3952c}
+#suk-chat .peach-questions svg:last-child {width:17px;color:var(--pc-sub)}
+#suk-chat:not(.peach-start) .peach-questions {padding:0;margin:12px 0 0;align-items:flex-end;gap:6px}
+#suk-chat:not(.peach-start) .peach-questions button {width:auto;min-height:40px;font-size:13px;border-radius:20px}
+#suk-chat:not(.peach-start) .peach-questions svg:first-child {display:none}
+#suk-chat .peach-row {display:flex;align-items:flex-start;gap:9px;margin:12px 0 16px}
+#suk-chat .peach-row img {width:36px;height:36px;flex:none}
+#suk-chat .peach-row>div {-webkit-user-select:text;user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;
+  font-size:15px;line-height:1.75;padding:11px 15px;max-width:84%;background:var(--pc-surface);
+  border:1px solid var(--pc-edge);border-radius:5px 18px 18px;box-shadow:0 3px 9px var(--pc-shadow)}
+#suk-chat .peach-user {justify-content:flex-end}
+#suk-chat .peach-user>div {color:#fff;background:var(--pc-user);border-radius:18px 5px 18px 18px;border-color:transparent}
+#suk-chat .peach-typing {display:flex;align-items:center;gap:5px;min-height:41px}
+#suk-chat .peach-typing i {width:6px;height:6px;border-radius:50%;background:var(--pc-warm);animation:peach-pulse 1.2s infinite}
+#suk-chat .peach-typing i:nth-child(2) {animation-delay:.18s}
+#suk-chat .peach-typing i:nth-child(3) {animation-delay:.36s}
+@keyframes peach-pulse {0%,60%,100% {opacity:.35} 30% {opacity:1;transform:translateY(-3px)}}
+#suk-chat .peach-bottom {flex:none;position:relative;padding:0 var(--pc-space) max(14px,env(safe-area-inset-bottom))}
+#suk-chat .peach-note {display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-size:13px;min-height:40px;padding:0 4px;color:var(--pc-sub)}
+#suk-chat .peach-note button {font-size:13px;min-height:38px;font-weight:600;color:var(--pc-warm);white-space:nowrap}
+#suk-chat .peach-compose {background:var(--pc-surface);padding:6px;display:flex;align-items:flex-end;
+  gap:8px;border:1px solid var(--pc-edge);box-shadow:0 5px 20px var(--pc-shadow);border-radius:25px}
+#suk-chat .peach-compose:focus-within {border-color:var(--pc-accent)}
+#suk-chat textarea {font:inherit;line-height:24px;font-size:16px;flex:1;outline:0;resize:none;
+  background:none;color:inherit;min-width:0;max-height:112px;min-height:40px;padding:8px 0 8px 12px;
+  border:none;-webkit-user-select:text;user-select:text}
+#suk-chat textarea:disabled {opacity:1}
+#suk-chat textarea::placeholder {color:var(--pc-sub);opacity:.82;font-size:14px}
+#suk-chat [data-chat=send] {width:40px;height:40px;border-radius:50%;color:white;background:var(--pc-accent)}
+#suk-chat [data-chat=send] svg {stroke-width:2.4}
+#suk-chat [data-chat=send][aria-label="停止生成"] svg {fill:currentColor;stroke-linejoin:round}
+#suk-chat .peach-foot {margin:8px auto 0;font-size:12px;color:var(--pc-sub);text-align:center;line-height:1.45}
+@media (hover:hover) {
+  #suk-chat .peach-icon:hover:not(:disabled),#suk-chat .peach-questions button:hover {background:var(--pc-tint);color:var(--pc-warm)}
+}
+#suk-chat.peach-reader {width:100vw;height:var(--pc-vh);border-radius:0}
+#suk-chat.peach-reader .peach-frame {max-width:800px;margin:auto}
+@media(max-width:620px) {
+  #suk-chat {width:100vw;height:var(--pc-vh);border-radius:0}
+  #suk-chat .peach-scroll {padding-top:4px}
+  #suk-chat .peach-bar {min-height:58px}
+  #suk-chat .peach-questions {padding:0}
+}
+@media(max-height:660px) {
+  #suk-chat .peach-art {height:70px;margin-bottom:4px}
+  #suk-chat .peach-hello {margin-bottom:12px}
+  #suk-chat .peach-questions {gap:7px}
+  #suk-chat .peach-questions button {min-height:44px;padding:7px 12px}
+  #suk-chat .peach-bar {min-height:48px}
+  #suk-chat .peach-bottom {padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  #suk-chat .peach-foot {margin-top:4px}
+}
+@media(max-height:450px) {
+  #suk-chat .peach-art,#suk-chat .peach-hello p {display:none}
+  #suk-chat .peach-hello h2 {font-size:18px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #suk-chat .peach-typing i {animation:none}
+}
