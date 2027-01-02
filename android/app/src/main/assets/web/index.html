@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9faf7">
+  <title>Suk 博客</title>
+  <link rel="icon" href="./img/mark.svg">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./comments.css">
+  <script defer src="./transport.js"></script>
+  <script defer src="./data.js"></script>
+  <script defer src="./comments.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header id="top"></header>
+    <div id="pull" aria-live="polite"></div>
+    <main id="scroll" tabindex="-1">
+      <div id="content"><div class="splash"><img src="./img/mark.svg" alt=""><b>Suk 博客</b></div></div>
+    </main>
+    <nav id="tabs" aria-label="主界面"></nav>
+  </div>
+  <div id="modal" hidden>
+    <div id="shade" data-action="dismiss"></div>
+    <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></section>
+  </div>
+  <div role="status" id="notice" hidden></div>
+</body>
+</html>

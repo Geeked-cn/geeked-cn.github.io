@@ -1,0 +1,111 @@
+name: Release Android reader
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/app/build.gradle']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reader-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    environment: reader-release
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check version and previous releases
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $info = node android/tools/release.mjs info | ConvertFrom-Json
+          if ($LASTEXITCODE -or -not $info) { throw 'Invalid version' }
+          $existing = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'Cannot read releases' }
+          $highest = 1
+          foreach ($page in $existing) {
+            foreach ($release in $page) {
+              if ($release.tag_name -eq $info.tag) {
+                if ($release.draft) { throw 'This tag has an unpublished draft. Review it before retrying.' }
+                Write-Host "Already published $($info.tag)"
+                exit 0
+              }
+              if (-not $release.draft -and $release.tag_name -like 'reader-v*') {
+                if ($release.body -notmatch '<!-- reader-version-code: ([0-9]+) -->') {
+                  throw "Missing versionCode in $($release.tag_name)"
+                }
+                $highest = [Math]::Max($highest, [int]$Matches[1])
+              }
+            }
+          }
+          if ($info.versionCode -le $highest) { throw "Increase versionCode past $highest" }
+          "READER_APK=$($info.apk)" >> $env:GITHUB_ENV
+          "READER_TAG=$($info.tag)" >> $env:GITHUB_ENV
+          "READER_VERSION=$($info.versionName)" >> $env:GITHUB_ENV
+          "READER_CODE=$($info.versionCode)" >> $env:GITHUB_ENV
+          "publish=yes" >> $env:GITHUB_OUTPUT
+
+      - name: Test and build without signing credentials
+        if: steps.version.outputs.publish == 'yes'
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          if (-not (Test-Path "$env:ANDROID_HOME\build-tools\36.0.0\aapt2.exe") -or
+              -not (Test-Path "$env:ANDROID_HOME\platforms\android-36\android.jar")) {
+            & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-36" "build-tools;36.0.0"
+            if ($LASTEXITCODE) { throw 'Android SDK setup failed' }
+          }
+          node --test android/tools/test-feed.mjs android/tools/test-release.mjs
+          if ($LASTEXITCODE) { throw 'Update tests failed' }
+          & ./android/tools/build.ps1 -Unsigned
+          New-Item -ItemType Directory -Path android/dist -Force | Out-Null
+
+      - name: Sign with the original reader certificate
+        if: steps.version.outputs.publish == 'yes'
+        env:
+          READER_KEYSTORE_BASE64: ${{ secrets.READER_KEYSTORE_BASE64 }}
+          READER_KEYSTORE_PASSWORD: ${{ secrets.READER_KEYSTORE_PASSWORD }}
+        run: |
+          $key = Join-Path $env:RUNNER_TEMP 'suk-reader.p12'
+          $java = "$env:JAVA_HOME_17_X64\bin\java.exe"
+          $signer = "$env:ANDROID_HOME\build-tools\36.0.0\lib\apksigner.jar"
+          $apk = "android/dist/$env:READER_APK"
+          try {
+            [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($env:READER_KEYSTORE_BASE64))
+            $env:READER_KEYSTORE_BASE64 = $null
+            & $java -jar $signer sign --ks $key --ks-type PKCS12 --ks-key-alias suk-blog --ks-pass env:READER_KEYSTORE_PASSWORD --key-pass env:READER_KEYSTORE_PASSWORD --v4-signing-enabled false --out $apk android/build/reader-unsigned.apk
+            if ($LASTEXITCODE) { throw 'APK signing failed' }
+          } finally {
+            $env:READER_KEYSTORE_PASSWORD = $null
+            if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key }
+          }
+          $verified = & $java -jar $signer verify --verbose --print-certs $apk
+          if ($LASTEXITCODE -or ($verified -join ' ') -notmatch 'certificate SHA-256 digest: f6f17ca0aef7355371a3d096a7a771c2d7a65ff4f529adbbd0f5b78c5d29e557') {
+            throw 'Unexpected APK certificate'
+          }
+
+      - name: Publish signed APK and update manifest together
+        if: steps.version.outputs.publish == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node android/tools/release.mjs prepare
+          if ($LASTEXITCODE) { throw 'Release metadata generation failed' }
+          $notes = Get-Content -Raw -Encoding utf8 android/release-notes.txt
+          $notes.Trim(), '', "<!-- reader-version-code: $env:READER_CODE -->" | Set-Content -Encoding utf8NoBOM android/build/notes.md
+          $apk = "android/dist/$env:READER_APK"
+          gh release create $env:READER_TAG $apk "$apk.sha256" android/dist/reader-update.json --target $env:GITHUB_SHA --title "Suk 博客 Android $env:READER_VERSION" --notes-file android/build/notes.md --latest
+          if ($LASTEXITCODE) { throw 'GitHub Release failed' }
